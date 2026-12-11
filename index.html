@@ -1,1808 +1,552 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Solicitud de Comidas - Inter</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        .bg-inter-primary { background-color: #005BAA; }
-        .bg-inter-accent-light { background-color: #5CE1E6; }
-        .text-inter-primary { color: #005BAA; }
-        .border-inter-primary { border-color: #005BAA; }
-        .focus\:ring-inter-primary:focus { --tw-ring-color: #005BAA; }
-        .hidden-quantity { display: none; }
-        .filter-tag { background-color: #E3F2FD; color: #005BAA; padding: 4px 10px; border-radius: 16px; font-size: 12px; margin-right: 5px; margin-bottom: 5px; display: inline-flex; align-items: center; }
-        .filter-tag-remove { margin-left: 5px; cursor: pointer; font-weight: bold; }
-        .filter-tag-remove:hover { color: #FF5252; }
-        .tab-navigation { display: flex; background-color: #f8fafc; border-radius: 8px; padding: 4px; margin-bottom: 20px; overflow-x: auto; white-space: nowrap; }
-        .tab-button { flex: 1; padding: 12px 16px; text-align: center; background: transparent; border: none; font-weight: 600; color: #64748b; cursor: pointer; border-radius: 6px; transition: all 0.3s ease; min-width: 120px; }
-        .tab-button:hover { background-color: #e2e8f0; color: #005BAA; }
-        .tab-button.active { background-color: #005BAA; color: white; box-shadow: 0 2px 4px rgba(0, 91, 170, 0.2); }
-        .tab-content { display: none; animation: fadeIn 0.5s ease; }
-        .tab-content.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .profile-selector { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 15px; padding: 10px; background-color: #f8fafc; border-radius: 8px; flex-wrap: wrap; }
-        .profile-selector label { font-weight: 600; color: #005BAA; }
-        .profile-selector select { padding: 8px 12px; border: 1px solid #005BAA; border-radius: 6px; background-color: white; color: #333; font-weight: 500; cursor: pointer; }
-        .login-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
-        .login-box { background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2); width: 90%; max-width: 400px; }
-        .login-title { color: #005BAA; font-size: 24px; font-weight: bold; margin-bottom: 20px; text-align: center; }
-        .login-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
-        .login-button { width: 100%; padding: 12px; background-color: #005BAA; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 0.3s; }
-        .login-button:hover { background-color: #004080; }
-        .remember-me { display: flex; align-items: center; margin-bottom: 15px; }
-        .remember-me input { margin-right: 8px; }
-        .error-message { color: #dc2626; font-size: 14px; margin-bottom: 10px; text-align: center; }
-        .admin-only, .presidencia-only { display: none; }
-        body[data-profile="admin_ccs"] .admin-only, body[data-profile="admin_guar"] .admin-only { display: block; }
-        body[data-profile="admin_ccs"] .admin-only-inline, body[data-profile="admin_guar"] .admin-only-inline { display: inline-block; }
-        body[data-profile="presidencia"] .presidencia-only { display: block; }
-        body[data-profile="presidencia"] .presidencia-only-inline { display: inline-block; }
-        .admin-and-user { display: none; }
-        body[data-profile="admin_ccs"] .admin-and-user, body[data-profile="admin_guar"] .admin-and-user,
-        body[data-profile="user_ccs"] .admin-and-user, body[data-profile="user_guar"] .admin-and-user { display: block; }
-        body[data-profile="admin_ccs"] .admin-and-user-inline, body[data-profile="admin_guar"] .admin-and-user-inline,
-        body[data-profile="user_ccs"] .admin-and-user-inline, body[data-profile="user_guar"] .admin-and-user-inline { display: inline-block; }
-        .action-cell { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-        .disabled-field { background-color: #f3f4f6; cursor: not-allowed; opacity: 0.7; }
-        .readonly-field { background-color: #f3f4f6; cursor: default; opacity: 0.7; pointer-events: none; }
-        .city-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; }
-        .city-badge-ccs { background: #005BAA; color: white; }
-        .city-badge-guar { background: #E85D04; color: white; }
-        .city-badge-mso { background: #5CE1E6; color: #005BAA; }
-        .mso-hidden { display: none !important; }
-        .btn-fix-data { background: #E85D04; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-left: 10px; }
-        .btn-fix-data:hover { background: #c77000; }
-        .btn-fix-city { background: #E85D04; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-left: 10px; }
-        .btn-fix-city:hover { background: #c77000; }
-        .btn-fix-totals { background: #E85D04; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-left: 10px; }
-        .btn-fix-totals:hover { background: #c77000; }
-    </style>
-</head>
-<body class="bg-gray-100 p-4 min-h-screen flex flex-col items-center" data-profile="admin_ccs" data-city="ccs">
-    <div id="loginModal" class="login-container">
-        <div class="login-box">
-            <div class="login-title">Control de Solicitud de Comidas</div>
-            <div class="mb-4 text-center text-gray-600">Seleccione su perfil e ingrese su contraseña</div>
-            <select id="loginProfile" class="login-input">
-                <option value="admin_ccs">Administrador CCS</option>
-                <option value="admin_guar">Administrador Guarenas</option>
-                <option value="presidencia">Presidencia</option>
-                <option value="user_ccs">Usuario CCS</option>
-                <option value="user_guar">Usuario Guarenas</option>
-            </select>
-            <input type="password" id="loginPassword" class="login-input" placeholder="Contraseña" autocomplete="current-password">
-            <div class="remember-me"><input type="checkbox" id="rememberMe"><label for="rememberMe">Recordar mi sesión</label></div>
-            <div id="loginError" class="error-message hidden"></div>
-            <button id="loginButton" class="login-button">Ingresar</button>
-        </div>
-    </div>
+<script>
+async function initializeAppContent() {
+    const form = document.getElementById('foodRequestForm');
+    const departmentSelect = document.getElementById('department');
+    const msoObservationsContainer = document.getElementById('msoObservationsContainer');
+    const msoObservationsSelect = document.getElementById('msoObservations');
+    const mealTypeSelect = document.getElementById('mealType');
+    const eventSelect = document.getElementById('event');
+    const totalQuantityInput = document.getElementById('totalQuantity');
+    const interStaffSearchInput = document.getElementById('interStaffSearch');
+    const interStaffSearchResults = document.getElementById('interStaffSearchResults');
+    const interStaffSelectedList = document.getElementById('interStaffSelected');
+    const deliveryPlaceInput = document.getElementById('deliveryPlace');
+    const deliveryDateTimeInput = document.getElementById('deliveryDateTime');
+    const unitCostInput = document.getElementById('unitCost');
+    const deliveryCostInput = document.getElementById('deliveryCost');
+    const deliveryCostOption = document.getElementById('deliveryCostOption');
+    const deliveryFree = document.getElementById('deliveryFree');
+    const costInput = document.getElementById('cost');
+    const providerNameSelect = document.getElementById('providerName');
+    const reasonTextarea = document.getElementById('reason');
+    const formActionsContainer = document.getElementById('formActions');
+    const tableBody = document.getElementById('foodTableBody');
+    const noRequestsMessage = document.getElementById('noRequestsMessage');
+    const messageBox = document.getElementById('messageBox');
+    const tableView = document.getElementById('tableView');
+    const filterInput = document.getElementById('filterInput');
+    const addFilterBtn = document.getElementById('addFilterBtn');
+    const activeFiltersContainer = document.getElementById('activeFilters');
+    const clearAllFiltersBtn = document.getElementById('clearAllFiltersBtn');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+    const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+    const selectAllCheckboxes = document.getElementById('selectAllCheckboxes');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const deleteModal = document.getElementById('deleteModal');
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+    const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+    const modalText = document.getElementById('modalText');
+    const dailyTotalEl = document.getElementById('dailyTotal');
+    const weeklyTotalEl = document.getElementById('weeklyTotal');
+    const monthlyTotalEl = document.getElementById('monthlyTotal');
 
-    <div class="w-full max-w-5xl bg-white rounded-xl shadow-lg p-4 md:p-8 mb-8 container-responsive">
-        <div class="profile-selector" id="profileSelector" style="display: none;">
-            <label for="profileSelect">Perfil de Usuario:</label>
-            <select id="profileSelect" class="border border-inter-primary rounded-md px-3 py-2">
-                <option value="admin_ccs">Administrador CCS</option>
-                <option value="admin_guar">Administrador Guarenas</option>
-                <option value="presidencia">Presidencia</option>
-                <option value="user_ccs">Usuario CCS</option>
-                <option value="user_guar">Usuario Guarenas</option>
-            </select>
-            <button id="logoutBtn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Cerrar Sesión</button>
-            <button id="fixCityBtn" class="btn-fix-city admin-only" style="display:none;">Reparar ciudad</button>
-            <button id="fixTotalsBtn" class="btn-fix-totals admin-only" style="display:none;">Reparar totales</button>
-            <button id="auditBtn" class="btn-fix-totals admin-only" style="display:none;">Auditar totales</button>
-        </div>
+    const presidenciaExternoQtyContainer = document.getElementById('presidenciaExternoQtyContainer');
+    const presidenciaExternoQtyInput = document.getElementById('presidenciaExternoQty');
+    const presidenciaInternoQtyContainer = document.getElementById('presidenciaInternoQtyContainer');
+    const presidenciaInternoQtyInput = document.getElementById('presidenciaInternoQty');
+    const externalStaffMainContainer = document.getElementById('externalStaffMainContainer');
+    const interStaffMainContainer = document.getElementById('interStaffMainContainer');
 
-        <header class="text-center mb-4 md:mb-6 bg-inter-primary rounded-t-xl py-4 md:py-6 relative overflow-hidden">
-            <h1 class="text-2xl md:text-4xl font-extrabold text-white mb-1 md:mb-2 relative z-10 px-2">Control de Solicitud de Comidas</h1>
-            <p class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-lg md:text-2xl font-extrabold text-white opacity-10 whitespace-nowrap select-none pointer-events-none z-0 hidden md:block">Inter Tu mundo, nuestro compromiso.</p>
-            <p class="text-sm md:text-md text-white mt-1 md:mt-2 relative z-10 px-2">Registro y gestión de solicitudes de comidas para el personal</p>
-            <div id="cityDisplay" class="absolute top-2 right-4 z-10">
-                <span id="cityBadge" class="city-badge city-badge-ccs">CCS</span>
-            </div>
-        </header>
+    let foodRequests = [], selectedInterStaff = [], editingRequestId = null, activeFilters = [];
+    const isAdmin = currentProfile === 'admin_ccs' || currentProfile === 'admin_guar';
+    const isAdminCcs = currentProfile === 'admin_ccs'; const isAdminGuar = currentProfile === 'admin_guar';
+    const isUser = currentProfile === 'user_ccs' || currentProfile === 'user_guar';
+    const isPresidencia = currentProfile === 'presidencia';
+    const isUserCcs = currentProfile === 'user_ccs'; const isUserGuar = currentProfile === 'user_guar';
 
-        <nav class="tab-navigation">
-            <button class="tab-button active" data-tab="dashboard">Dashboard</button>
-            <button class="tab-button admin-only" data-tab="financial-reports">Reportes Financieros</button>
-        </nav>
+    const periodMonthlyRadio  = document.getElementById('periodMonthly');
+    const periodBiweeklyRadio = document.getElementById('periodBiweekly');
+    const monthlyFilterDiv    = document.getElementById('monthlyFilter');
+    const biweeklyFilterDiv   = document.getElementById('biweeklyFilter');
 
-        <div id="dashboard-tab" class="tab-content active">
-            <section class="mb-6 md:mb-8 p-4 md:p-6 bg-white rounded-lg border border-inter-primary shadow-lg">
-                <h2 class="text-xl md:text-2xl font-bold text-inter-primary mb-3 md:mb-4">Registrar Nueva Solicitud de Comida</h2>
+    function togglePeriodFilters() {
+        if (periodBiweeklyRadio && periodBiweeklyRadio.checked) { monthlyFilterDiv.classList.add('hidden'); biweeklyFilterDiv.classList.remove('hidden'); }
+        else { monthlyFilterDiv.classList.remove('hidden'); biweeklyFilterDiv.classList.add('hidden'); }
+    }
+    if (periodMonthlyRadio)  periodMonthlyRadio.addEventListener('change', togglePeriodFilters);
+    if (periodBiweeklyRadio) periodBiweeklyRadio.addEventListener('change', togglePeriodFilters);
+    togglePeriodFilters();
 
-                <form id="foodRequestForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-                    <div id="departmentField">
-                        <label for="department" class="block text-sm font-medium text-gray-700 mb-1">Departamento/Área</label>
-                        <select id="department" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary custom-select">
-                            <option value="" disabled selected>Selecciona un Departamento</option>
-                        </select>
-                    </div>
-                    <div id="msoObservationsContainer" class="hidden">
-                        <label for="msoObservations" class="block text-sm font-medium text-gray-700 mb-1">Departamento MSO específico</label>
-                        <select id="msoObservations" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary custom-select">
-                            <option value="" selected>Selecciona departamento MSO</option>
-                            <option value="Marketing">Marketing</option>
-                            <option value="Presidencia">Presidencia</option>
-                            <option value="Interconexiones">Interconexiones</option>
-                            <option value="Importaciones">Importaciones</option>
-                            <option value="RRHH MSO">RRHH MSO</option>
-                            <option value="Documentacion de obras">Documentación de obras</option>
-                            <option value="Logistica">Logística</option>
-                            <option value="Personal Visitante">Personal Visitante</option>
-                            <option value="Backbone">Backbone</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="mealType" class="block text-sm font-medium text-gray-700 mb-1">Tipo de Comida</label>
-                        <select id="mealType" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary custom-select">
-                            <option value="" disabled selected>Selecciona el Tipo</option>
-                            <option value="Desayuno">Desayuno</option>
-                            <option value="Almuerzo">Almuerzo</option>
-                            <option value="Cena">Cena</option>
-                            <option value="Refrigerios">Refrigerios</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="event" class="block text-sm font-medium text-gray-700 mb-1">Evento</label>
-                        <select id="event" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary custom-select">
-                            <option value="" disabled selected>Selecciona un Evento</option>
-                            <option value="Evento extraordinario">Evento extraordinario</option>
-                            <option value="Corte de fibra">Corte de fibra</option>
-                            <option value="Mantenimiento de red">Mantenimiento de red</option>
-                            <option value="Feeder y obras">Feeder y obras</option>
-                            <option value="Ventas en calle">Ventas en calle</option>
-                            <option value="Ventana de mantenimiento">Ventana de mantenimiento</option>
-                            <option value="Transporte y flota">Transporte y flota</option>
-                            <option value="Otros">Otros</option>
-                        </select>
-                    </div>
+    function getConfig() { return getCityConfig(currentCity); }
+    function getStaffList() { if (isAdminCcs || isUserCcs) return CITY_CONFIG.ccs.staffList || []; if (isAdminGuar || isUserGuar) return CITY_CONFIG.guar.staffList || []; if (isPresidencia) return CITY_CONFIG.ccs.staffList || []; return getConfig().staffList || []; }
+    function getFilteredRequestsForDisplay() { let requests = foodRequests.slice(); if (isAdminCcs || isUserCcs) requests = requests.filter(req => req.city === 'ccs' || !req.city || req.city === '' || req.city === 'mso'); else if (isAdminGuar || isUserGuar) requests = requests.filter(req => req.city === 'guar'); else if (isPresidencia) requests = requests.filter(req => req.department === 'MSO'); return requests; }
+    function getApprover(department, msoDepartment) { return getConfig().getApprover(department, msoDepartment); }
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function(m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; return m; }); }
 
-                    <div id="presidenciaExternoQtyContainer" class="col-span-1 hidden">
-                        <label for="presidenciaExternoQty" class="block text-sm font-medium text-gray-700 mb-1">Cant. Personal Externo</label>
-                        <input type="number" id="presidenciaExternoQty" min="0" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary text-sm md:text-base">
-                    </div>
-                    
-                    <div id="presidenciaInternoQtyContainer" class="col-span-1 hidden">
-                        <label for="presidenciaInternoQty" class="block text-sm font-medium text-gray-700 mb-1">Cant. Personal Interno</label>
-                        <input type="number" id="presidenciaInternoQty" min="0" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary text-sm md:text-base">
-                    </div>
-
-                    <div id="externalStaffMainContainer" class="col-span-1 admin-and-user">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Personal Externo</label>
-                        <div class="space-y-1 md:space-y-2" id="externalStaffContainer">
-                            <!-- Aquí se inyectan CANTV, EDC, Otros -->
-                        </div>
-                    </div>
-
-                    <div id="interStaffMainContainer" class="col-span-1 admin-and-user">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Personal Inter</label>
-                        <div class="relative">
-                            <input type="text" id="interStaffSearch" placeholder="Escribe un nombre y presiona Enter..." class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary text-sm md:text-base">
-                            <ul id="interStaffSearchResults" class="absolute z-10 w-full bg-white border border-gray-300 rounded-md shadow-lg mt-1 max-h-48 overflow-y-auto hidden"></ul>
-                        </div>
-                        <ul id="interStaffSelected" class="mt-2 space-y-1 md:space-y-2 max-h-32 overflow-y-auto"></ul>
-                    </div>
-
-                    <div class="col-span-1">
-                        <label for="totalQuantity" class="block text-sm font-medium text-gray-700 mb-1">Total de Comidas</label>
-                        <input type="number" id="totalQuantity" min="0" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary text-sm md:text-base bg-gray-100 cursor-not-allowed" readonly>
-                    </div>
-                    
-                    <div class="col-span-1 md:col-span-2">
-                        <label for="deliveryPlace" class="block text-sm font-medium text-gray-700 mb-1">Lugar de Entrega</label>
-                        <input type="text" id="deliveryPlace" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary text-sm md:text-base" placeholder="Ej. Administración, Sede Principal, Campo (con dirección)">
-                    </div>
-                    <div>
-                        <label for="deliveryDateTime" class="block text-sm font-medium text-gray-700 mb-1">Fecha de Entrega</label>
-                        <input type="date" id="deliveryDateTime" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary text-sm md:text-base">
-                    </div>
-                    <div>
-                        <label for="unitCost" class="block text-sm font-medium text-gray-700 mb-1">Costo Unitario Comida (USD $)</label>
-                        <input type="number" id="unitCost" step="0.01" min="0" value="0.00" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary text-sm md:text-base">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Costo de Delivery</label>
-                        <div class="flex items-center space-x-3 md:space-x-4 mb-2">
-                            <label class="inline-flex items-center"><input type="radio" name="deliveryOption" value="free" checked class="form-radio text-inter-primary h-4 w-4 md:h-4 md:w-4" id="deliveryFree"><span class="ml-2 text-gray-700 text-sm md:text-base">Gratuito</span></label>
-                            <label class="inline-flex items-center"><input type="radio" name="deliveryOption" value="cost" class="form-radio text-inter-primary h-4 w-4 md:h-4 md:w-4" id="deliveryCostOption"><span class="ml-2 text-gray-700 text-sm md:text-base">Con costo</span></label>
-                        </div>
-                        <input type="number" id="deliveryCost" step="0.01" min="0" value="0.00" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary hidden text-sm md:text-base" placeholder="Costo de Delivery ($)">
-                    </div>
-                    <div>
-                        <label for="cost" class="block text-sm font-medium text-gray-700 mb-1">Costo Total (USD $)</label>
-                        <input type="number" id="cost" step="0.01" min="0" value="0.00" readonly class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary bg-gray-100 cursor-not-allowed text-sm md:text-base">
-                    </div>
-                    <div>
-                        <label for="providerName" class="block text-sm font-medium text-gray-700 mb-1">Nombre del Proveedor</label>
-                        <select id="providerName" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary custom-select">
-                            <option value="" disabled selected>Selecciona un Proveedor</option>
-                        </select>
-                    </div>
-                    <div class="col-span-1 md:col-span-3">
-                        <label for="reason" class="block text-sm font-medium text-gray-700 mb-1">Motivo de la Solicitud (Obligatorio para justificar)</label>
-                        <textarea id="reason" rows="3" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary text-sm md:text-base" placeholder="Ej. Personal de Área Técnica trabajando en proyecto X fuera de horario..."></textarea>
-                    </div>
-                    <div class="col-span-1 md:col-span-3 flex flex-col sm:flex-row justify-end items-center gap-3 md:gap-4" id="formActions">
-                        <button type="submit" class="bg-inter-primary hover:bg-blue-700 text-white font-bold py-2 px-4 md:py-2 md:px-6 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 w-full sm:w-auto">Registrar Solicitud</button>
-                    </div>
-                </form>
-                <div id="messageBox" class="mt-4 p-3 rounded-md text-sm hidden"></div>
-            </section>
-
-            <section class="mb-6 md:mb-8 p-4 md:p-6 bg-white rounded-lg border border-inter-accent-light shadow-lg">
-                <h2 class="text-xl md:text-2xl font-bold text-inter-primary mb-3 md:mb-4">Resumen de Gastos de Comidas</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 text-center">
-                    <div class="bg-white p-3 md:p-4 rounded-lg shadow-md"><h3 class="text-base md:text-lg font-semibold text-gray-700">Gastos Diarios</h3><p id="dailyTotal" class="text-2xl md:text-3xl font-extrabold text-inter-primary mt-1 md:mt-2">$0.00</p></div>
-                    <div class="bg-white p-3 md:p-4 rounded-lg shadow-md"><h3 class="text-base md:text-lg font-semibold text-gray-700">Gastos Semanales</h3><p id="weeklyTotal" class="text-2xl md:text-3xl font-extrabold text-inter-primary mt-1 md:mt-2">$0.00</p></div>
-                    <div class="bg-white p-3 md:p-4 rounded-lg shadow-md"><h3 class="text-base md:text-lg font-semibold text-gray-700">Gastos Mensuales</h3><p id="monthlyTotal" class="text-2xl md:text-3xl font-extrabold text-inter-primary mt-1 md:mt-2">$0.00</p></div>
-                </div>
-            </section>
-
-            <section class="p-4 md:p-6 bg-white rounded-lg border border-inter-primary shadow-lg">
-                <div class="flex justify-between items-center mb-3 md:mb-4 flex-wrap gap-2">
-                    <h2 class="text-xl md:text-2xl font-bold text-inter-primary">Historial de Solicitudes de Comida</h2>
-                    <span id="historyCityBadge" class="city-badge city-badge-ccs text-sm">CCS</span>
-                </div>
-                <div class="mb-4 p-4 bg-blue-50 rounded-lg flex flex-col md:flex-row items-center gap-3 md:gap-4">
-                    <div class="w-full">
-                        <label for="filterInput" class="block text-sm font-medium text-gray-700 mb-2">Filtros de Búsqueda Avanzada</label>
-                        <div class="flex flex-col sm:flex-row items-center gap-2 mb-2">
-                            <input type="text" id="filterInput" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary text-sm md:text-base" placeholder="Buscar por nombre, departamento, tipo...">
-                            <button id="addFilterBtn" class="bg-inter-primary hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out whitespace-nowrap w-full sm:w-auto mt-2 sm:mt-0">Añadir Filtro</button>
-                        </div>
-                        <div id="activeFilters" class="flex flex-wrap gap-2 mb-2"></div>
-                        <div class="flex flex-col sm:flex-row flex-wrap gap-2">
-                            <button id="clearAllFiltersBtn" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out whitespace-nowrap w-full sm:w-auto">Limpiar Todos los Filtros</button>
-                            <button id="exportCsvBtn" class="bg-inter-accent-light hover:bg-cyan-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out whitespace-nowrap w-full sm:w-auto">Exportar a Excel (CSV)</button>
-                            <button id="deleteSelectedBtn" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out whitespace-nowrap w-full sm:w-auto">Eliminar Seleccionados</button>
-                        </div>
-                    </div>
-                </div>
-                <div id="tableView" class="overflow-x-auto rounded-lg shadow-md hidden md:block">
-                    <table id="foodTable" class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-blue-50">
-                            <tr>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase tracking-wider admin-and-user"><input type="checkbox" id="selectAllCheckboxes" class="form-checkbox h-4 w-4 text-inter-primary rounded"></th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase tracking-wider">Fecha</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase tracking-wider">Depto</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase tracking-wider">Tipo</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase tracking-wider admin-and-user">Ext.</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase tracking-wider admin-and-user">Inter</th>
-                                <th class="px-4 py-3 text-right text-xs font-medium text-inter-primary uppercase tracking-wider">Total</th>
-                                <th class="px-4 py-3 text-right text-xs font-medium text-inter-primary uppercase tracking-wider">Costo</th>
-                                <th class="px-4 py-3 text-center text-xs font-medium text-inter-primary uppercase tracking-wider">Estado</th>
-                                <th class="px-4 py-3 text-center text-xs font-medium text-inter-primary uppercase tracking-wider">Acciones</th>
-                                <th class="px-4 py-3 text-center text-xs font-medium text-inter-primary uppercase tracking-wider">Aprobado por</th>
-                                <th class="px-4 py-3 text-center text-xs font-medium text-inter-primary uppercase tracking-wider">Ciudad</th>
-                            </tr>
-                        </thead>
-                        <tbody id="foodTableBody" class="bg-white divide-y divide-gray-200"></tbody>
-                    </table>
-                </div>
-                <p id="noRequestsMessage" class="text-center text-gray-500 mt-4 hidden">No hay solicitudes de comida registradas aún.</p>
-            </section>
-        </div>
-
-        <div id="financial-reports-tab" class="tab-content admin-only">
-            <section class="mb-6 md:mb-8 p-4 md:p-6 bg-white rounded-lg border border-inter-primary shadow-lg">
-                <h2 class="text-xl md:text-2xl font-bold text-inter-primary mb-3 md:mb-4">Reporte de Gastos</h2>
-                <div class="mb-4 md:mb-6">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Periodo</label>
-                    <div class="flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4 mb-4">
-                        <div class="flex items-center space-x-4">
-                            <label class="inline-flex items-center"><input type="radio" name="periodType" value="monthly" checked class="form-radio text-inter-primary" id="periodMonthly"><span class="ml-2">Mensual</span></label>
-                            <label class="inline-flex items-center"><input type="radio" name="periodType" value="biweekly" class="form-radio text-inter-primary" id="periodBiweekly"><span class="ml-2">Quincenal</span></label>
-                        </div>
-                    </div>
-                    <div id="monthlyFilter" class="filter-section">
-                        <label for="reportMonth" class="block text-sm font-medium text-gray-700 mb-2">Seleccionar Mes y Año</label>
-                        <input type="month" id="reportMonth" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary w-full sm:w-auto" value="">
-                    </div>
-                    <div id="biweeklyFilter" class="filter-section hidden">
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Seleccionar Periodo Quincenal</label>
-                        <div class="flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4">
-                            <input type="date" id="biweekStartDate" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary w-full sm:w-auto" value="">
-                            <span>a</span>
-                            <input type="date" id="biweekEndDate" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-inter-primary focus:border-inter-primary w-full sm:w-auto" value="">
-                        </div>
-                    </div>
-                    <div class="mt-4 flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4">
-                        <button id="generateReportBtn" class="bg-inter-primary hover:bg-blue-700 text-white font-bold py-2 px-4 md:px-6 rounded-lg shadow-md">Generar Reporte</button>
-                        <button id="exportReportBtn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 md:px-6 rounded-lg shadow-md hidden">Exportar a Excel</button>
-                        <button id="exportPdfBtn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 md:px-6 rounded-lg shadow-md hidden">Exportar a PDF</button>
-                    </div>
-                </div>
-                <div id="pdfContent" class="hidden"></div>
-                <div id="reportContent" class="space-y-6 md:space-y-8">
-                    <div class="bg-gray-50 p-3 md:p-4 rounded-lg"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">SOLICITUD DE COMIDAS POR UNIDAD DE OPERACIONES</h3><div class="responsive-table-container"><table class="min-w-full divide-y divide-gray-200 border border-gray-300 text-sm"><thead class="bg-blue-50"><tr><th class="px-3 md:px-6 py-2 border border-gray-300">UNIDAD DE OPERACION</th><th class="px-3 md:px-6 py-2 border border-gray-300">CANTIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">IMPORTE</th></tr></thead><tbody id="departmentReportBody"></tbody><tfoot class="bg-gray-100"><tr><td class="px-3 md:px-6 py-2 border border-gray-300 font-bold">TOTAL</td><td id="totalDepartmentMeals" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">0</td><td id="totalDepartmentAmount" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">$0.00</td></tr></tfoot></table></div></div>
-                    <div class="bg-gray-50 p-3 md:p-4 rounded-lg"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">SOLICITUD DE COMIDAS POR PROVEEDOR</h3><div class="responsive-table-container"><table class="min-w-full divide-y divide-gray-200 border border-gray-300 text-sm"><thead class="bg-blue-50"><tr><th class="px-3 md:px-6 py-2 border border-gray-300">PROVEEDOR</th><th class="px-3 md:px-6 py-2 border border-gray-300">CANTIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">IMPORTE</th></tr></thead><tbody id="providerReportBody"></tbody><tfoot class="bg-gray-100"><tr><td class="px-3 md:px-6 py-2 border border-gray-300 font-bold">TOTAL</td><td id="totalProviderMeals" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">0</td><td id="totalProviderAmount" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">$0.00</td></tr></tfoot></table></div></div>
-                    <div class="bg-gray-50 p-3 md:p-4 rounded-lg"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">RESUMEN POR TIPO DE UNIDAD</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4" id="summaryByUnitContainer"><div class="bg-white p-3 rounded-lg border border-gray-300"><h4 class="font-semibold" id="unitCcsTitle">UNIDAD CCS</h4><div class="flex justify-between"><span>Total Comidas:</span><span id="ccsTotalMeals" class="font-bold text-inter-primary">0</span></div><div class="flex justify-between"><span>Importe Total:</span><span id="ccsTotalAmount" class="font-bold text-inter-primary">$0.00</span></div></div><div class="bg-white p-3 rounded-lg border border-gray-300"><h4 class="font-semibold" id="unitMsoTitle">UNIDAD MSO</h4><div class="flex justify-between"><span>Total Comidas:</span><span id="msoTotalMeals" class="font-bold text-inter-primary">0</span></div><div class="flex justify-between"><span>Importe Total:</span><span id="msoTotalAmount" class="font-bold text-inter-primary">$0.00</span></div></div></div><div class="mt-3 pt-3 border-t"><div class="flex justify-between"><span class="font-bold">Total:</span><span id="grandTotalAmount" class="text-xl font-extrabold text-inter-primary">$0.00</span></div></div></div>
-                    <div class="bg-gray-50 p-3 md:p-4 rounded-lg mt-4"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">SERVICIOS POR UNIDAD Y PROVEEDOR</h3><div class="responsive-table-container"><table class="min-w-full divide-y divide-gray-200 border border-gray-300 text-sm"><thead class="bg-blue-50"><tr><th class="px-3 md:px-6 py-2 border border-gray-300">UNIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">PROVEEDOR</th><th class="px-3 md:px-6 py-2 border border-gray-300">CANTIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">IMPORTE</th></tr></thead><tbody id="unitProviderReportBody"></tbody><tfoot class="bg-gray-100"><tr><td colspan="2" class="px-3 md:px-6 py-2 border border-gray-300 font-bold">TOTAL GENERAL</td><td id="totalUnitProviderMeals" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">0</td><td id="totalUnitProviderAmount" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">$0.00</td></tr></tfoot></table></div></div>
-                </div>
-            </section>
-            <section class="mt-6 md:mt-8 p-4 md:p-6 bg-white rounded-lg border border-inter-accent-light shadow-lg">
-                <h2 class="text-xl md:text-2xl font-bold text-inter-primary mb-3 md:mb-4">Análisis de Gastos</h2>
-                <div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Gastos Mensuales (Mes Actual)</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full h-48 md:h-64"><canvas id="monthlyProvidersChart"></canvas></div></div></div>
-                <div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Gastos Anuales por Proveedor</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full h-48 md:h-64"><canvas id="annualProvidersChart"></canvas></div></div></div>
-                <div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Comportamiento de Gastos Mensual por Departamento</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full h-64 md:h-96"><canvas id="departmentExpensesChart"></canvas></div></div></div>
-                <div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Cantidad de Solicitudes por Empleado de Inter</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full max-w-xl h-64 md:h-96 mx-auto"><canvas id="staffRequestsChart"></canvas></div></div></div>
-                <div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Cantidad de Solicitudes por Departamento</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full max-w-xl h-48 md:h-64 mx-auto"><canvas id="departmentRequestsChart"></canvas></div></div></div>
-            </section>
-        </div>
-    </div>
-
-    <div id="deleteModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center hidden z-50">
-        <div class="bg-white p-4 md:p-6 rounded-lg shadow-xl w-full max-w-md mx-4">
-            <h3 class="text-lg md:text-xl font-bold mb-3 md:mb-4">Confirmar Eliminación</h3>
-            <p class="mb-3 md:mb-4 text-sm md:text-base" id="modalText">¿Estás seguro de que quieres eliminar la(s) solicitud(es) seleccionada(s)? Esta acción no se puede deshacer.</p>
-            <div class="flex flex-col sm:flex-row justify-end gap-3 md:gap-4"><button id="cancelDeleteBtn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-lg">Cancelar</button><button id="confirmDeleteBtn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg">Eliminar</button></div>
-        </div>
-    </div>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, collection, addDoc, getDocs, updateDoc, deleteDoc, doc, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        const firebaseConfig = { apiKey: "AIzaSyDwGgTGRkaEO4SzVR-5KqM3K66Istba0a4", authDomain: "control-solicitudes-de-comida.firebaseapp.com", projectId: "control-solicitudes-de-comida", storageBucket: "control-solicitudes-de-comida.firebasestorage.app", messagingSenderId: "255909685257", appId: "1:255909685257:web:98e9d0697b374fdf32b0d8" };
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        window.firebaseApp = app; window.firebaseDb = db;
-        window.firebaseFunctions = { collection, addDoc, getDocs, updateDoc, deleteDoc, doc, query, orderBy, where };
-        console.log("Firebase inicializado correctamente");
-    </script>
-
-    <script>
-        let db, firebaseFunctions;
-        const { jsPDF } = window.jspdf;
-        let currentProfile = 'admin_ccs', isLoggedIn = false;
-        let currentCity = 'ccs';
-
-        const PASSWORDS = {
-            'admin_ccs': 'Admin1234',
-            'admin_guar': 'Admingua1234',
-            'presidencia': 'Inter1234',
-            'user_ccs': 'Inter1234',
-            'user_guar': 'Inter1234'
-        };
-
-        const CITY_CONFIG = {
-            ccs: {
-                name: 'CCS', label: 'CCS', cityBadgeClass: 'city-badge-ccs', cityBtnClass: '', hasMSO: true,
-                departments: ['Administración','Área Comercial','C.O El Rosal','C.O La Naya','C.O Los Ruices','C.O Paraiso-Catia','Gerencia Senior','Head End','MSO','Ocad','Obras'],
-                providers: ['Monteluso','Susi fresh','Cumbes Barlovento'],
-                unitName: 'CCS',
-                staffList: [
-                    { id: 1, name: "GOMEZ SAMUEL" },
-                    { id: 2, name: "LONGA JESUS" },
-                    { id: 3, name: "GARCIA PAVEL" },
-                    { id: 4, name: "MACHADO JOSE" },
-                    { id: 5, name: "LEAL GREGORYS" },
-                    { id: 6, name: "JIMENEZ DAIRELI" },
-                    { id: 7, name: "ARRAEZ JOSE" },
-                    { id: 8, name: "VEGAS ENYMAR" },
-                    { id: 9, name: "RODRIGUEZ BRIAN" },
-                    { id: 10, name: "PULIDO JEREMY" },
-                    { id: 11, name: "CHINCHILLA OSMEL" },
-                    { id: 12, name: "PINO ALEJANDRO" },
-                    { id: 13, name: "GALEA CESAR" },
-                    { id: 14, name: "GARCIA ANGELICA" },
-                    { id: 15, name: "AMORUZO ANGELO" },
-                    { id: 16, name: "DELGADO JONATHAN" },
-                    { id: 17, name: "BASTIDAS DEIMARYS" },
-                    { id: 18, name: "VILLAMIZAR NANCY" },
-                    { id: 19, name: "CASTILLO TIBET" },
-                    { id: 20, name: "GONZALEZ LINO" },
-                    { id: 21, name: "MORILLO ANA" },
-                    { id: 22, name: "CARTAYA LENNYIS" },
-                    { id: 23, name: "BASUALDO JORGE" },
-                    { id: 24, name: "VETANCOURT YULEIDY" },
-                    { id: 25, name: "TERAN CASTO" },
-                    { id: 26, name: "CONTRERAS NOELIA" },
-                    { id: 27, name: "BRITO RONEY" },
-                    { id: 28, name: "QUIJADA WILFREDO" },
-                    { id: 29, name: "CARRERO JOSHUA" },
-                    { id: 30, name: "VELASCO CHRISTIAN" },
-                    { id: 31, name: "RODRIGUEZ MISAEL" },
-                    { id: 32, name: "CASTILLO JHOAN" },
-                    { id: 33, name: "MAGALLANES LUIS" },
-                    { id: 34, name: "LIRA YEISHELL" },
-                    { id: 35, name: "ORTA WILNER" },
-                    { id: 36, name: "HOLGUIN DEYKER" },
-                    { id: 37, name: "GALINDO IRVING" },
-                    { id: 38, name: "TORRES KEIVER" },
-                    { id: 39, name: "ANDRADE EDUARDO" },
-                    { id: 40, name: "TOVAR JAIRO" },
-                    { id: 41, name: "CEBALLOS LEONID" },
-                    { id: 42, name: "OROPEZA ALBERT" },
-                    { id: 43, name: "ASCANIO FELIX" },
-                    { id: 44, name: "CORONADO MIGUEL" },
-                    { id: 45, name: "ROMERO LUIS" },
-                    { id: 46, name: "AGUILERA GEANESKA" },
-                    { id: 47, name: "VARGAS DAVID" },
-                    { id: 48, name: "PEREZ NELSON" },
-                    { id: 49, name: "MOSQUERA JAVIER" },
-                    { id: 50, name: "HELLO ALBANY" },
-                    { id: 51, name: "FERRER GABRIEL" },
-                    { id: 52, name: "PRIETO JAVIER" },
-                    { id: 53, name: "GALVAN RICARDO" },
-                    { id: 54, name: "GARCIA CARLOS" },
-                    { id: 55, name: "MACHADO DANNY" },
-                    { id: 56, name: "CENTENO LUIS" },
-                    { id: 57, name: "GARRIDO ADOLFO" },
-                    { id: 58, name: "LARA EDUARDO" },
-                    { id: 59, name: "RAMOS LISMAR" },
-                    { id: 60, name: "LOPEZ JIM" },
-                    { id: 61, name: "TORRES CARLOS" },
-                    { id: 62, name: "MANRIQUE LUIS" },
-                    { id: 63, name: "VALENZUELA CARLOS" },
-                    { id: 64, name: "DIAZ ENNIO" },
-                    { id: 65, name: "UZCATEGUI DARWIN" },
-                    { id: 66, name: "LADERA DAYANA" },
-                    { id: 67, name: "NEGRIN CARLOS" },
-                    { id: 68, name: "RUIZ YSMAEL" },
-                    { id: 69, name: "BRICEÑO ALEXY" },
-                    { id: 70, name: "JIMENEZ RONMEL" },
-                    { id: 71, name: "POSADA RAMON" },
-                    { id: 72, name: "HERNANDEZ MIGUEL" },
-                    { id: 73, name: "BLANCO EDWAR" },
-                    { id: 74, name: "LOPEZ JORGE" },
-                    { id: 75, name: "YEMES GUILLERMO" },
-                    { id: 76, name: "RAMIREZ DARWIN" },
-                    { id: 77, name: "PEREZ LUIS" },
-                    { id: 78, name: "YEPEZ CESAR" },
-                    { id: 79, name: "RAMOS ROBERT" },
-                    { id: 80, name: "RODRIGUEZ OMAR" },
-                    { id: 81, name: "RAMIREZ FRANKLIN" },
-                    { id: 82, name: "GONZALEZ JUAN" },
-                    { id: 83, name: "PERNETT CESAR" },
-                    { id: 84, name: "GUERRERO GABRIEL" },
-                    { id: 85, name: "BAZAN WILLIAMS" },
-                    { id: 86, name: "VELASQUEZ JOSE" },
-                    { id: 87, name: "GARCIA LUIS" },
-                    { id: 88, name: "CASTRILLO MANUEL" },
-                    { id: 89, name: "GARCIA ANGEL" },
-                    { id: 90, name: "GARCIA EDNEY" },
-                    { id: 91, name: "TONITO JULIO" },
-                    { id: 92, name: "RODRIGUEZ FELIX" },
-                    { id: 93, name: "MATHEUS FERNANDO" },
-                    { id: 94, name: "ROCA YUNIOR" },
-                    { id: 95, name: "HERNANDEZ RAFAEL" },
-                    { id: 96, name: "CASTRO MANUEL" },
-                    { id: 97, name: "VILLAMIZAR YOHAN" },
-                    { id: 98, name: "MENESES KELVIS" },
-                    { id: 99, name: "HERNANDEZ SERGIO" },
-                    { id: 100, name: "DELGADO BRAYAN" },
-                    { id: 101, name: "DIAZ MANUEL" },
-                    { id: 102, name: "VERGARA JORGE" },
-                    { id: 103, name: "MORALES JOSUE" },
-                    { id: 104, name: "BRITO JOSE" },
-                    { id: 105, name: "VASQUEZ VICTOR" },
-                    { id: 106, name: "CHIRINOS RHONY" },
-                    { id: 107, name: "HERNANDEZ LUIS" },
-                    { id: 108, name: "CEDEÑO LEONEL" },
-                    { id: 109, name: "REVERON ROGELIO" },
-                    { id: 110, name: "CASTILLO JUNIOR" },
-                    { id: 111, name: "MALDONADO DYLAN" },
-                    { id: 112, name: "JULIO DANIEL" },
-                    { id: 113, name: "CARRASCO HAROLD" },
-                    { id: 114, name: "CARVAJAL JOSE" },
-                    { id: 115, name: "GONZALEZ SAMUEL" },
-                    { id: 116, name: "PEREZ DAVIEL" },
-                    { id: 117, name: "CHACON JESUS" },
-                    { id: 118, name: "GARCIA MENRY" },
-                    { id: 119, name: "GARCIA YORMAN" },
-                    { id: 120, name: "PEREZ KEINER" },
-                    { id: 121, name: "JHONKENDRY CACERES" },
-                    { id: 122, name: "KLAUS RAMIREZ" },
-                    { id: 123, name: "MENDOZA ENDERSON" },
-                    { id: 124, name: "PALACIOS LUIS" },
-                    { id: 125, name: "GONZALEZ ALVARO" },
-                    { id: 126, name: "MOTA ANTHONY" },
-                    { id: 127, name: "RIVERO KEYFRAN" },
-                    { id: 128, name: "ULLOA JOSE" },
-                    { id: 129, name: "SOZAYA YINESKA" },
-                    { id: 130, name: "UGAS JAHEN" },
-                    { id: 131, name: "CASTELLANOS FRANKLIN" },
-                    { id: 132, name: "PINEDA BRAYAN" },
-                    { id: 133, name: "ADRIAN IZTURIZ" },
-                    { id: 134, name: "ALBARRAN JONAIKER" },
-                    { id: 135, name: "ARMAS LIMAURYS" },
-                    { id: 136, name: "BECERRA JEINER" },
-                    { id: 137, name: "BRACAMONTE BERLY" },
-                    { id: 138, name: "CARBALLO KAITHLIN" },
-                    { id: 139, name: "ROJAS EDUYN" },
-                    { id: 140, name: "FIGUERA REBECA" },
-                    { id: 141, name: "GAMEZ MARIALEX" },
-                    { id: 142, name: "GARCIA GABRIEL" },
-                    { id: 143, name: "HERNANDEZ ANTHUAN" },
-                    { id: 144, name: "MACHADO CARLOS" },
-                    { id: 145, name: "MARTINEZ ISAAC" },
-                    { id: 146, name: "MILANO EIKER" },
-                    { id: 147, name: "OCANDO ARIANNA" },
-                    { id: 148, name: "OVIEDO TONNY" },
-                    { id: 149, name: "PEÑA DANIEL" },
-                    { id: 150, name: "PINO DIEGO" },
-                    { id: 151, name: "RODRIGUEZ EMILY" },
-                    { id: 152, name: "RODRIGUEZ GENESIS" },
-                    { id: 153, name: "ROJAS SEBASTIAN" },
-                    { id: 154, name: "BERRIOS RAIDEL" },
-                    { id: 155, name: "TOVAR SUGEY" },
-                    { id: 156, name: "URBAEZ HEISHMAR" },
-                    { id: 157, name: "VILLALOBOS JEAN" },
-                    { id: 158, name: "VIÑA YOGIBERTH" },
-                    { id: 159, name: "YANES LUISANA" },
-                    { id: 160, name: "CASTRO KLENYERLIN" },
-                    { id: 161, name: "PACHECO ESCARLET" },
-                    { id: 162, name: "MUÑOZ CRISTELIN" },
-                    { id: 163, name: "PALACIOS JONATHAN" },
-                    { id: 164, name: "URBINA PAOLA" },
-                    { id: 165, name: "ESCORCHE VICTORIA" },
-                    { id: 166, name: "MALVACEA ALANY" },
-                    { id: 167, name: "DURAN ANTHONY" },
-                    { id: 168, name: "GIL DEMIAN" },
-                    { id: 169, name: "HERNANDEZ PEDRO" },
-                    { id: 170, name: "PACHECO JULIANNY" },
-                    { id: 171, name: "RIVERO LEANNYI" },
-                    { id: 172, name: "SEPULVEDA FELIX" },
-                    { id: 173, name: "TORO MISAEL" },
-                    { id: 174, name: "TORREZ ABRAHAN" },
-                    { id: 175, name: "MARQUEZ ACXEL" },
-                    { id: 176, name: "BERROTERAN DESSIREE" },
-                    { id: 177, name: "BERROTERAN LUIS" },
-                    { id: 178, name: "SERRANO WILLIANA" },
-                    { id: 179, name: "ORTIZ KATHERINE" },
-                    { id: 180, name: "SIERRA DAVID" },
-                    { id: 181, name: "LEDEZMA RALTH" },
-                    { id: 182, name: "VIVENES YETZIBEL" },
-                    { id: 183, name: "MENDOZA ORLANDO" },
-                    { id: 184, name: "HIDALGO VILEIDY" },
-                    { id: 185, name: "ALMEDA LUIS" },
-                    { id: 186, name: "DANIELA ZAPATA" },
-                    { id: 187, name: "SANCHEZ ADRIANA" },
-                    { id: 188, name: "RODRIGUEZ MERLIN" },
-                    { id: 189, name: "GUEDEZ ALONZO" },
-                    { id: 190, name: "MARTINEZ MARINA" },
-                    { id: 191, name: "DELGADO ALBERT" },
-                    { id: 192, name: "DUMONT ANGEL" },
-                    { id: 193, name: "ESPINOZA MELICIA" },
-                    { id: 194, name: "FERNANDEZ SNEY" },
-                    { id: 195, name: "FIGUEROA IVAN" },
-                    { id: 196, name: "GARCIA JESUS" },
-                    { id: 197, name: "GONZALEZ ANYELIS" },
-                    { id: 198, name: "GONZALEZ KERWING" },
-                    { id: 199, name: "MESSIA JHONAIKER" },
-                    { id: 200, name: "MORA DANIESKA" },
-                    { id: 201, name: "RODRIGUEZ ADRIANA" },
-                    { id: 202, name: "RIOS ALEX" },
-                    { id: 203, name: "MORENO GEINES" },
-                    { id: 204, name: "PEREZ JENNYFER" },
-                    { id: 205, name: "AZUAJE YAMILETH" },
-                    { id: 206, name: "FRANCA KATHERINE" },
-                    { id: 207, name: "ARAQUE IVETTE" },
-                    { id: 208, name: "RUIZ EDGAR" },
-                    { id: 209, name: "BRICEÑO ALEXA" },
-                    { id: 210, name: "SALAS PAOLA" },
-                    { id: 211, name: "BARON YOSMAR" },
-                    { id: 212, name: "TORO YETSIBEL" },
-                    { id: 213, name: "VALENZUELA JESSIKA" },
-                    { id: 214, name: "VALERO VANESA" },
-                    { id: 215, name: "ESCALONA KARLA" },
-                    { id: 216, name: "BARRETO ANDRES" },
-                    { id: 217, name: "MOSQUERA ARQUIMIDES" },
-                    { id: 218, name: "RAMIREZ JOHN" },
-                    { id: 219, name: "HERNANDEZ KENNEDY" }
-                ],
-                externalStaff: [
-                    { id: 'CANTV', label: 'CANTV' },
-                    { id: 'EDC', label: 'EDC' },
-                    { id: 'Otros', label: 'Otros' }
-                ],
-                getApprover: function(department, msoDepartment) {
-                    return (department === 'MSO' || msoDepartment) ? 'Mario Fernández' : 'Jorge Basualdo';
-                }
-            },
-            guar: {
-                name: 'Guarenas', label: 'Guarenas', cityBadgeClass: 'city-badge-guar', cityBtnClass: 'guar', hasMSO: false,
-                departments: ['Administración','Área Comercial','C.O Guarenas','C.O Guatire','Gerencia Senior','Head End','Ocad','Obras'],
-                providers: ['Sub_Brayan','Corporación Stark (Bunker)'],
-                unitName: 'Guarenas',
-                staffList: [
-                    { id: 1, name: "PEREIRA JOSE" }, { id: 2, name: "AZUAJE YENNY" }, { id: 3, name: "ROMERO ORLANDO" },
-                    { id: 4, name: "AZUAJE YETZENIA" }, { id: 5, name: "BUSTAMANTE ROSSIRYS" }, { id: 6, name: "SIFONTES YUBRIN" },
-                    { id: 7, name: "OROZCO GINA" }, { id: 8, name: "VILLALONGA EUNICE" }, { id: 9, name: "PAJARO JESUS" },
-                    { id: 10, name: "RODRIGUEZ GARVEN" }, { id: 11, name: "TOVAR ANA" }, { id: 12, name: "CARABALLO DANIELA" },
-                    { id: 13, name: "NIETO RICARDO" }, { id: 14, name: "MEDINA SANTIAGO" }, { id: 15, name: "MARCANO JHONATHAN" },
-                    { id: 16, name: "MURO IBRAHIM" }, { id: 17, name: "ISTURIZ MAIKOL" }, { id: 18, name: "CAMPOS DICXIS" },
-                    { id: 19, name: "TORRES OLIVER" }, { id: 20, name: "BRICEÑO RAMSES" }, { id: 21, name: "SALMERON LUIS" },
-                    { id: 22, name: "RUIZ JONATHAN" }, { id: 23, name: "BELLO ERICK" }, { id: 24, name: "APONTE IRVIN" },
-                    { id: 25, name: "REQUENA JONATHAN" }, { id: 26, name: "CUMARIN RONALD" }, { id: 27, name: "DE LA ROSA JESUS" },
-                    { id: 28, name: "MUÑOZ MACARIO" }, { id: 29, name: "PEREZ JOSE" }, { id: 30, name: "URBINA JEISON" },
-                    { id: 31, name: "ARVELO LUIS" }, { id: 32, name: "RODRIGUEZ YERARDO" }, { id: 33, name: "DIAZ FRITGERALD" },
-                    { id: 34, name: "GARCIA KERWIN" }, { id: 35, name: "FERNANDEZ JORGE" }, { id: 36, name: "SEQUERA AARON" },
-                    { id: 37, name: "GUZMAN ANGEL" }, { id: 38, name: "GONZALEZ JORGE" }, { id: 39, name: "FLORES DEIKER" },
-                    { id: 40, name: "FERRER ELEAZAR" }, { id: 41, name: "BALLEN BRAYAN" }, { id: 42, name: "UZCATEGUI ANDERSO" },
-                    { id: 43, name: "CALVO JUAN" }, { id: 44, name: "FIGUEROA ADRIAN" }, { id: 45, name: "VELIZ ROYMA" },
-                    { id: 46, name: "MOLINA JEZREEL" }, { id: 47, name: "CARMONA ROSIBEL" }, { id: 48, name: "SOJO ANALYS" },
-                    { id: 49, name: "MUJICA JESUS" }, { id: 50, name: "PAREDES NIURLEXI" }, { id: 51, name: "GONZALEZ LUIS" },
-                    { id: 52, name: "LINARES AURISBELIS" }, { id: 53, name: "CHINA GABRIELA" }, { id: 54, name: "ABAD NAIRUSKA" },
-                    { id: 55, name: "DIAZ JEISA" }, { id: 56, name: "LOPEZ DANIELYS" }, { id: 57, name: "GARCIA DANIELA" },
-                    { id: 58, name: "BASTIDAS ROSSI" }, { id: 59, name: "CAPOTE YEINVIC" }, { id: 60, name: "VILLARREAL ARTURO" },
-                    { id: 61, name: "MORALES SHARON" }, { id: 62, name: "GRISALEZ DENZEL" }, { id: 63, name: "PIÑANGO DARYALI" },
-                    { id: 64, name: "COLINA ADRIANA" }, { id: 65, name: "MOLINA PAOLA" }, { id: 66, name: "PADOANI GABRIEL" },
-                    { id: 67, name: "SANTANA JOSHANY" }, { id: 68, name: "BELMONTE KEVIN" }, { id: 69, name: "YANEZ DAVID" },
-                    { id: 70, name: "RADA OMAR" }, { id: 71, name: "CAMPOS MARIA" }, { id: 72, name: "DUGARTE CRISTHIAN" },
-                    { id: 73, name: "MACHADO FRAIDERLIN" }, { id: 74, name: "GARCIA BARBARA" }, { id: 75, name: "COLINA MERY" },
-                    { id: 76, name: "TORRES EDGAR" }
-                ],
-                externalStaff: [
-                    { id: 'CANTV', label: 'CANTV' },
-                    { id: 'EDC', label: 'EDC' },
-                    { id: 'Otros', label: 'Otros' }
-                ],
-                getApprover: function() { return 'Jorge Basualdo'; }
-            }
-        };
-
-        function getCityConfig(city) { return CITY_CONFIG[city] || CITY_CONFIG.ccs; }
-
-        function normalizarTexto(str) {
-            return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
-        }
-
-        function calcularTotalesRegistro(registro) {
-            const externalStaff = registro.externalStaff || {};
-            let extTotal = 0;
-            const extNormalizado = {};
-            Object.keys(externalStaff).forEach(key => {
-                const qty = parseInt(externalStaff[key]) || 0;
-                if (qty > 0) {
-                    let keyNorm = key;
-                    if (key === 'ExternalOthers') keyNorm = 'Otros';
-                    if (key === 'OtrosGuar') keyNorm = 'Otros';
-                    extNormalizado[keyNorm] = (extNormalizado[keyNorm] || 0) + qty;
-                    extTotal += qty;
-                }
+    function loadCityData() {
+        const config = getConfig(); const isPresidenciaProfile = currentProfile === 'presidencia';
+        departmentSelect.innerHTML = `<option value="" disabled selected>Selecciona un Departamento</option>`;
+        if (isPresidenciaProfile) { const opt = document.createElement('option'); opt.value = 'MSO'; opt.textContent = 'MSO'; departmentSelect.appendChild(opt); departmentSelect.value = 'MSO'; }
+        else { config.departments.forEach(d => { const opt = document.createElement('option'); opt.value = d; opt.textContent = d; departmentSelect.appendChild(opt); }); }
+        providerNameSelect.innerHTML = `<option value="" disabled selected>Selecciona un Proveedor</option>`;
+        config.providers.forEach(p => { const opt = document.createElement('option'); opt.value = p; opt.textContent = p; providerNameSelect.appendChild(opt); });
+        const externalContainer = document.getElementById('externalStaffContainer');
+        if (externalContainer) {
+            externalContainer.innerHTML = '';
+            config.externalStaff.forEach(item => {
+                const div = document.createElement('div'); div.className = 'flex items-center justify-between';
+                div.innerHTML = `<div class="flex items-center space-x-2"><input type="checkbox" id="check${item.id}" name="externalStaff" value="${item.id}" class="form-checkbox h-5 w-5 md:h-4 md:w-4 text-inter-primary rounded"><label for="check${item.id}" class="text-gray-700 text-sm md:text-base">${item.label}</label></div><input type="number" id="quantity${item.id}" min="0" value="0" class="w-16 md:w-20 px-2 py-1 border border-gray-300 rounded-md shadow-sm hidden-quantity" placeholder="Cant">`;
+                externalContainer.appendChild(div);
             });
-            const interTotal = (registro.interStaff || []).length;
-            const totalQuantity = extTotal + interTotal;
-            const unitCost = parseFloat(registro.unitCost) || 0;
-            const deliveryCost = parseFloat(registro.deliveryCost) || 0;
-            const totalCost = (totalQuantity * unitCost) + deliveryCost;
-            return {
-                externalStaffNormalizado: extNormalizado,
-                externalStaffTotal: extTotal,
-                interStaffTotal: interTotal,
-                totalQuantity, unitCost, deliveryCost, totalCost
-            };
-        }
-
-        async function fixCityRecords() {
-            if (!confirm('Esta acción reparará los registros que no tengan ciudad asignada, asignándoles "ccs" por defecto. ¿Estás seguro?')) return;
-            try {
-                const { collection, getDocs, updateDoc, doc } = window.firebaseFunctions;
-                if (!window.firebaseDb) { alert('Firebase no inicializado'); return; }
-                const snapshot = await getDocs(collection(window.firebaseDb, 'foodRequests'));
-                let count = 0;
-                for (const document of snapshot.docs) {
-                    const data = document.data();
-                    if (!data.city || data.city === '') {
-                        await updateDoc(doc(window.firebaseDb, 'foodRequests', document.id), { city: 'ccs' });
-                        count++;
-                    }
-                }
-                alert(`Se repararon ${count} registros. La página se recargará.`);
-                location.reload();
-            } catch(e) { console.error(e); alert("Error al reparar: " + e.message); }
-        }
-
-        async function fixTotalsRecords() {
-            if (!confirm('Esto recalculará totalQuantity y totalCost de TODOS los registros según sus componentes. ¿Continuar?')) return;
-            try {
-                const { collection, getDocs, updateDoc, doc } = window.firebaseFunctions;
-                const snapshot = await getDocs(collection(window.firebaseDb, 'foodRequests'));
-                let corregidos = 0;
-                const detalles = [];
-                for (const document of snapshot.docs) {
-                    const r = document.data();
-                    const calc = calcularTotalesRegistro(r);
-                    const qtyGuardada = r.totalQuantity || 0;
-                    const costGuardado = parseFloat(r.totalCost) || 0;
-                    if (qtyGuardada !== calc.totalQuantity || Math.abs(costGuardado - calc.totalCost) > 0.01) {
-                        await updateDoc(doc(window.firebaseDb, 'foodRequests', document.id), {
-                            totalQuantity: calc.totalQuantity,
-                            totalCost: calc.totalCost,
-                            externalStaff: calc.externalStaffNormalizado,
-                            externalStaffTotal: calc.externalStaffTotal,
-                            interStaffTotal: calc.interStaffTotal
-                        });
-                        corregidos++;
-                        detalles.push({ id: r.id, dept: r.department, qtyAntes: qtyGuardada, qtyDespues: calc.totalQuantity, costAntes: costGuardado, costDespues: calc.totalCost });
-                    }
-                }
-                console.table(detalles);
-                alert(`Se corrigieron ${corregidos} registros. La página se recargará.`);
-                if (corregidos > 0) location.reload();
-            } catch(e) { console.error(e); alert('Error: ' + e.message); }
-        }
-
-        async function auditTotals() {
-            try {
-                const { collection, getDocs } = window.firebaseFunctions;
-                const snapshot = await getDocs(collection(window.firebaseDb, 'foodRequests'));
-                const problemas = [];
-                let sumaQtyG = 0, sumaQtyC = 0, sumaCostG = 0, sumaCostC = 0;
-                snapshot.forEach(document => {
-                    const r = document.data();
-                    const calc = calcularTotalesRegistro(r);
-                    const qtyG = r.totalQuantity || 0;
-                    const costG = parseFloat(r.totalCost) || 0;
-                    sumaQtyG += qtyG; sumaQtyC += calc.totalQuantity;
-                    sumaCostG += costG; sumaCostC += calc.totalCost;
-                    if (qtyG !== calc.totalQuantity || Math.abs(costG - calc.totalCost) > 0.01) {
-                        problemas.push({
-                            id: r.id, dept: r.department, msoDept: r.msoDepartment || '',
-                            qtyGuardada: qtyG, qtyCalculada: calc.totalQuantity,
-                            costGuardado: costG.toFixed(2), costCalculado: calc.totalCost.toFixed(2),
-                            externos: JSON.stringify(r.externalStaff || {}), internos: (r.interStaff || []).join(', ')
-                        });
-                    }
+            document.querySelectorAll('input[name="externalStaff"]').forEach(cb => {
+                cb.addEventListener('change', function(e) {
+                    const quantityInput = document.getElementById(`quantity${e.target.value}`);
+                    if (quantityInput) { if (e.target.checked) { quantityInput.classList.remove('hidden-quantity'); if (parseInt(quantityInput.value) === 0) quantityInput.value = 1; } else { quantityInput.classList.add('hidden-quantity'); quantityInput.value = 0; } calculateTotalQuantity(); calculateTotalCost(); }
                 });
-                console.log('=== AUDITORÍA ===');
-                console.log('Registros totales:', snapshot.size, '| Con problemas:', problemas.length);
-                console.log('Diferencia Qty:', sumaQtyG - sumaQtyC);
-                console.log('Diferencia Cost:', (sumaCostG - sumaCostC).toFixed(2));
-                console.table(problemas);
-                if (problemas.length === 0) alert(`✅ Todos los registros cuadran (${snapshot.size} revisados).`);
-                else alert(`⚠️ ${problemas.length} registros con problemas. Revisa la consola (F12).`);
-            } catch(e) { console.error(e); alert('Error: ' + e.message); }
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            const savedProfile = localStorage.getItem('savedProfile');
-            if (savedProfile) {
-                currentProfile = savedProfile;
-                if (currentProfile.includes('_ccs')) currentCity = 'ccs';
-                else if (currentProfile.includes('_guar')) currentCity = 'guar';
-                else if (currentProfile === 'presidencia') currentCity = 'mso';
-                else currentCity = 'ccs';
-                document.body.setAttribute('data-profile', currentProfile);
-                document.body.setAttribute('data-city', currentCity);
-                document.getElementById('loginModal').style.display = 'none';
-                document.getElementById('profileSelector').style.display = 'flex';
-                document.getElementById('profileSelect').value = currentProfile;
-                setTimeout(async () => await initializeApplication(), 100);
-            } else {
-                document.getElementById('loginModal').style.display = 'flex';
-            }
-            document.getElementById('loginButton').addEventListener('click', handleLogin);
-            document.getElementById('loginPassword').addEventListener('keypress', e => { if (e.key === 'Enter') handleLogin(); });
-            document.getElementById('logoutBtn').addEventListener('click', handleLogout);
-            document.getElementById('profileSelect').addEventListener('change', function() {
-                if (isLoggedIn && this.value !== currentProfile && confirm('¿Desea cambiar de perfil? Se cerrará su sesión actual.')) handleLogout();
-                else if (this.value !== currentProfile) this.value = currentProfile;
             });
-            document.getElementById('fixCityBtn').addEventListener('click', fixCityRecords);
-            const fixT = document.getElementById('fixTotalsBtn');
-            const aud = document.getElementById('auditBtn');
-            if (fixT) fixT.addEventListener('click', fixTotalsRecords);
-            if (aud) aud.addEventListener('click', auditTotals);
+            document.querySelectorAll('input[type="number"][id^="quantity"]').forEach(input => {
+                input.addEventListener('input', function() {
+                    let val = parseInt(this.value); if (isNaN(val) || val < 0) { val = 0; this.value = 0; }
+                    const checkboxId = this.id.replace('quantity', 'check'); const checkbox = document.getElementById(checkboxId);
+                    if (checkbox) { checkbox.checked = val > 0; if (val === 0) this.classList.add('hidden-quantity'); else this.classList.remove('hidden-quantity'); }
+                    calculateTotalQuantity(); calculateTotalCost();
+                });
+            });
+        }
+        if (isPresidenciaProfile) { msoObservationsContainer.classList.remove('hidden'); msoObservationsContainer.classList.remove('mso-hidden'); externalStaffMainContainer.style.display = 'none'; interStaffMainContainer.style.display = 'none'; }
+        else if (!config.hasMSO) { msoObservationsContainer.classList.add('mso-hidden'); msoObservationsContainer.classList.add('hidden'); }
+        else { msoObservationsContainer.classList.remove('mso-hidden'); }
+        updateCityBadge(); calculateTotalQuantity(); calculateTotalCost();
+    }
+
+    function calculateTotalQuantity() {
+        let externalTotal = 0, internalTotal = 0;
+        if (isPresidencia) { externalTotal = parseInt(presidenciaExternoQtyInput.value) || 0; internalTotal = parseInt(presidenciaInternoQtyInput.value) || 0; }
+        else { if (isAdmin || isUser) { document.querySelectorAll('input[type="number"][id^="quantity"]').forEach(input => { externalTotal += parseInt(input.value) || 0; }); internalTotal = selectedInterStaff.length; } }
+        const total = externalTotal + internalTotal; if (totalQuantityInput) totalQuantityInput.value = total; return total;
+    }
+
+    function calculateTotalCost() {
+        const total = calculateTotalQuantity(); const unit = parseFloat(unitCostInput.value) || 0; let delivery = 0;
+        if (!isUser) delivery = deliveryFree.checked ? 0 : (parseFloat(deliveryCostInput.value) || 0);
+        const totalCost = (total * unit) + delivery; if (costInput) costInput.value = totalCost.toFixed(2); return totalCost;
+    }
+
+    function renderSelectedStaff() {
+        if (!interStaffSelectedList) return; interStaffSelectedList.innerHTML = '';
+        if (selectedInterStaff.length === 0) { const li = document.createElement('li'); li.className = 'text-xs text-gray-400 italic p-1'; li.textContent = 'Ningún empleado seleccionado'; interStaffSelectedList.appendChild(li); }
+        else {
+            selectedInterStaff.forEach(name => {
+                const li = document.createElement('li'); li.className = 'flex items-center justify-between text-sm bg-blue-50 p-2 rounded';
+                li.innerHTML = `<span class="text-gray-700 truncate">${escapeHtml(name)}</span><button type="button" data-name="${escapeHtml(name)}" class="remove-staff-btn text-red-500 hover:text-red-700 ml-2 font-bold px-2">&times;</button>`;
+                interStaffSelectedList.appendChild(li);
+            });
+        }
+        interStaffSelectedList.querySelectorAll('.remove-staff-btn').forEach(btn => {
+            btn.addEventListener('click', function() { const name = this.getAttribute('data-name'); selectedInterStaff = selectedInterStaff.filter(n => n !== name); renderSelectedStaff(); calculateTotalQuantity(); calculateTotalCost(); });
         });
+        calculateTotalQuantity(); calculateTotalCost();
+    }
 
-        function handleLogin() {
-            const profile = document.getElementById('loginProfile').value;
-            const password = document.getElementById('loginPassword').value;
-            const rememberMe = document.getElementById('rememberMe').checked;
-            const errorElement = document.getElementById('loginError');
-            if (password === PASSWORDS[profile]) {
-                isLoggedIn = true; currentProfile = profile;
-                if (profile === 'admin_ccs' || profile === 'user_ccs') currentCity = 'ccs';
-                else if (profile === 'admin_guar' || profile === 'user_guar') currentCity = 'guar';
-                else if (profile === 'presidencia') currentCity = 'mso';
-                else currentCity = 'ccs';
-                document.body.setAttribute('data-profile', profile);
-                document.body.setAttribute('data-city', currentCity);
-                if (rememberMe) localStorage.setItem('savedProfile', profile);
-                else localStorage.removeItem('savedProfile');
-                document.getElementById('loginModal').style.display = 'none';
-                document.getElementById('profileSelector').style.display = 'flex';
-                document.getElementById('profileSelect').value = profile;
-                updateCityBadge();
-                setTimeout(async () => await initializeApplication(), 100);
-                errorElement.classList.add('hidden');
-            } else {
-                errorElement.textContent = 'Contraseña incorrecta';
-                errorElement.classList.remove('hidden');
+    if (interStaffSearchInput) {
+        interStaffSearchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault(); const val = interStaffSearchInput.value.trim();
+                if (val) { const nameToAdd = val.toUpperCase(); if (!selectedInterStaff.includes(nameToAdd)) { selectedInterStaff.push(nameToAdd); interStaffSearchInput.value = ''; renderSelectedStaff(); interStaffSearchResults.classList.add('hidden'); } }
+            }
+        });
+        interStaffSearchInput.addEventListener('input', () => {
+            const query = normalizarTexto(interStaffSearchInput.value); interStaffSearchResults.innerHTML = '';
+            if (query.length < 2) { interStaffSearchResults.classList.add('hidden'); return; }
+            const filtered = getStaffList().filter(s => normalizarTexto(s.name).includes(query) && !selectedInterStaff.includes(s.name)).slice(0, 10);
+            if (filtered.length > 0) {
+                filtered.forEach(s => {
+                    const li = document.createElement('li'); li.className = 'p-2 hover:bg-inter-accent-light hover:text-white cursor-pointer'; li.textContent = s.name; li.setAttribute('data-name', s.name);
+                    li.addEventListener('click', (e) => { const name = e.currentTarget.getAttribute('data-name'); if (!selectedInterStaff.includes(name)) { selectedInterStaff.push(name); interStaffSearchInput.value = ''; interStaffSearchResults.classList.add('hidden'); renderSelectedStaff(); } });
+                    interStaffSearchResults.appendChild(li);
+                });
+                interStaffSearchResults.classList.remove('hidden');
+            } else { interStaffSearchResults.classList.add('hidden'); }
+        });
+    }
+
+    if (deliveryFree && deliveryCostOption && deliveryCostInput) { document.querySelectorAll('input[name="deliveryOption"]').forEach(radio => radio.addEventListener('change', () => { if (deliveryCostOption.checked && !isUser) deliveryCostInput.classList.remove('hidden'); else { deliveryCostInput.classList.add('hidden'); deliveryCostInput.value = '0.00'; } calculateTotalCost(); })); }
+    if (unitCostInput) unitCostInput.addEventListener('input', calculateTotalCost);
+    if (deliveryCostInput) deliveryCostInput.addEventListener('input', calculateTotalCost);
+    if (presidenciaExternoQtyInput) presidenciaExternoQtyInput.addEventListener('input', () => { calculateTotalQuantity(); calculateTotalCost(); });
+    if (presidenciaInternoQtyInput) presidenciaInternoQtyInput.addEventListener('input', () => { calculateTotalQuantity(); calculateTotalCost(); });
+
+    departmentSelect.addEventListener('change', function() {
+        const config = getConfig();
+        if (this.value === 'MSO' && (config.hasMSO || currentProfile === 'presidencia')) { msoObservationsContainer.classList.remove('hidden'); msoObservationsContainer.classList.remove('mso-hidden'); }
+        else { msoObservationsContainer.classList.add('hidden'); if (!config.hasMSO) msoObservationsContainer.classList.add('mso-hidden'); msoObservationsSelect.value = ''; }
+    });
+
+    function displayMessage(msg, type = 'success') {
+        if (!messageBox) return; messageBox.textContent = msg; messageBox.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700');
+        if (type === 'error') messageBox.classList.add('bg-red-100', 'text-red-700'); else messageBox.classList.add('bg-green-100', 'text-green-700');
+        setTimeout(() => { if (messageBox) messageBox.classList.add('hidden'); }, 5000);
+    }
+
+    function addCancelEditButton() {
+        if (!document.getElementById('cancelEditBtn')) {
+            const btn = document.createElement('button'); btn.id = 'cancelEditBtn'; btn.type = 'button'; btn.textContent = 'Cancelar Edición';
+            btn.className = 'bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg shadow-md w-full sm:w-auto mt-2 sm:mt-0';
+            btn.addEventListener('click', resetFormAndEditing); formActionsContainer.insertBefore(btn, submitButton);
+        }
+    }
+    function removeCancelEditButton() { const btn = document.getElementById('cancelEditBtn'); if (btn) btn.remove(); }
+    function resetFormAndEditing() { form.reset(); initializeForm(); submitButton.textContent = 'Registrar Solicitud'; submitButton.classList.remove('bg-green-600', 'hover:bg-green-700'); submitButton.classList.add('bg-inter-primary', 'hover:bg-blue-700'); removeCancelEditButton(); if (deliveryCostInput) deliveryCostInput.classList.add('hidden'); loadCityData(); }
+
+    function initializeForm() {
+        if (deliveryDateTimeInput) deliveryDateTimeInput.value = getCurrentDate();
+        if (unitCostInput) unitCostInput.value = '0.00'; if (deliveryCostInput) deliveryCostInput.value = '0.00';
+        if (costInput) costInput.value = '0.00'; if (totalQuantityInput) totalQuantityInput.value = '0';
+        if (presidenciaExternoQtyInput) presidenciaExternoQtyInput.value = '0'; if (presidenciaInternoQtyInput) presidenciaInternoQtyInput.value = '0';
+        editingRequestId = null;
+        if (submitButton) { submitButton.textContent = 'Registrar Solicitud'; submitButton.classList.remove('bg-green-600', 'hover:bg-green-700'); submitButton.classList.add('bg-inter-primary', 'hover:bg-blue-700'); }
+        removeCancelEditButton();
+        document.querySelectorAll('input[name="externalStaff"]').forEach(cb => { if (cb) { cb.checked = false; const qi = document.getElementById(`quantity${cb.value}`); if (qi) { qi.value = '0'; qi.classList.add('hidden-quantity'); } } });
+        selectedInterStaff = []; if (interStaffSelectedList) renderSelectedStaff();
+        if (departmentSelect && departmentSelect.value !== 'MSO') { if (msoObservationsContainer) { msoObservationsContainer.classList.add('hidden'); const config = getConfig(); if (!config.hasMSO && currentProfile !== 'presidencia') msoObservationsContainer.classList.add('mso-hidden'); } if (msoObservationsSelect) msoObservationsSelect.value = ''; }
+        updateUIForProfile(); loadCityData(); if (interStaffSelectedList) renderSelectedStaff();
+    }
+
+    function updateUIForProfile() {
+        const config = getConfig();
+        if (currentProfile === 'presidencia') {
+            presidenciaExternoQtyContainer.classList.remove('hidden'); presidenciaInternoQtyContainer.classList.remove('hidden'); externalStaffMainContainer.style.display = 'none'; interStaffMainContainer.style.display = 'none';
+            departmentSelect.innerHTML = `<option value="" disabled selected>Selecciona un Departamento</option><option value="MSO">MSO</option>`; departmentSelect.value = 'MSO';
+            msoObservationsSelect.innerHTML = `<option value="" selected>Selecciona departamento MSO</option><option value="Presidencia">Presidencia</option><option value="Personal Visitante">Personal Visitante</option>`; msoObservationsSelect.value = 'Presidencia';
+            eventSelect.innerHTML = `<option value="" disabled selected>Selecciona un Evento</option><option value="Evento extraordinario">Evento extraordinario</option><option value="Otros">Otros</option>`;
+            msoObservationsContainer.classList.remove('hidden'); msoObservationsContainer.classList.remove('mso-hidden');
+            unitCostInput.disabled = false; unitCostInput.classList.remove('disabled-field'); deliveryFree.disabled = false; deliveryCostOption.disabled = false;
+            deliveryCostInput.disabled = false; deliveryCostInput.classList.remove('disabled-field'); providerNameSelect.disabled = false; providerNameSelect.classList.remove('readonly-field'); providerNameSelect.required = true;
+            providerNameSelect.innerHTML = `<option value="" disabled selected>Selecciona un Proveedor</option>`; config.providers.forEach(p => { const opt = document.createElement('option'); opt.value = p; opt.textContent = p; providerNameSelect.appendChild(opt); });
+        } else if (isUser) {
+            presidenciaExternoQtyContainer.classList.add('hidden'); presidenciaInternoQtyContainer.classList.add('hidden');
+            departmentSelect.innerHTML = `<option value="" disabled selected>Selecciona un Departamento</option>`; config.departments.forEach(d => { const opt = document.createElement('option'); opt.value = d; opt.textContent = d; departmentSelect.appendChild(opt); });
+            if (!config.hasMSO) { msoObservationsContainer.classList.add('mso-hidden'); msoObservationsContainer.classList.add('hidden'); }
+            msoObservationsSelect.innerHTML = `<option value="" selected>Selecciona departamento MSO</option><option value="Marketing">Marketing</option><option value="Presidencia">Presidencia</option><option value="Interconexiones">Interconexiones</option><option value="Importaciones">Importaciones</option><option value="RRHH MSO">RRHH MSO</option><option value="Documentacion de obras">Documentación de obras</option><option value="Logistica">Logística</option><option value="Personal Visitante">Personal Visitante</option><option value="Backbone">Backbone</option>`;
+            eventSelect.innerHTML = `<option value="" disabled selected>Selecciona un Evento</option><option value="Evento extraordinario">Evento extraordinario</option><option value="Corte de fibra">Corte de fibra</option><option value="Mantenimiento de red">Mantenimiento de red</option><option value="Feeder y obras">Feeder y obras</option><option value="Ventas en calle">Ventas en calle</option><option value="Ventana de mantenimiento">Ventana de mantenimiento</option><option value="Transporte y flota">Transporte y flota</option><option value="Otros">Otros</option>`;
+            unitCostInput.disabled = true; unitCostInput.value = '0.00'; unitCostInput.classList.add('disabled-field'); deliveryFree.disabled = true; deliveryCostOption.disabled = true;
+            deliveryCostInput.disabled = true; deliveryCostInput.classList.add('disabled-field'); costInput.disabled = true; costInput.classList.add('disabled-field'); providerNameSelect.disabled = true; providerNameSelect.classList.add('readonly-field'); providerNameSelect.removeAttribute('required');
+            providerNameSelect.innerHTML = `<option value="" disabled selected>Selecciona un Proveedor</option>`; config.providers.forEach(p => { const opt = document.createElement('option'); opt.value = p; opt.textContent = p; providerNameSelect.appendChild(opt); });
+        } else {
+            presidenciaExternoQtyContainer.classList.add('hidden'); presidenciaInternoQtyContainer.classList.add('hidden');
+            departmentSelect.innerHTML = `<option value="" disabled selected>Selecciona un Departamento</option>`; config.departments.forEach(d => { const opt = document.createElement('option'); opt.value = d; opt.textContent = d; departmentSelect.appendChild(opt); });
+            if (!config.hasMSO) { msoObservationsContainer.classList.add('mso-hidden'); msoObservationsContainer.classList.add('hidden'); }
+            msoObservationsSelect.innerHTML = `<option value="" selected>Selecciona departamento MSO</option><option value="Marketing">Marketing</option><option value="Presidencia">Presidencia</option><option value="Interconexiones">Interconexiones</option><option value="Importaciones">Importaciones</option><option value="RRHH MSO">RRHH MSO</option><option value="Documentacion de obras">Documentación de obras</option><option value="Logistica">Logística</option><option value="Personal Visitante">Personal Visitante</option><option value="Backbone">Backbone</option>`;
+            eventSelect.innerHTML = `<option value="" disabled selected>Selecciona un Evento</option><option value="Evento extraordinario">Evento extraordinario</option><option value="Corte de fibra">Corte de fibra</option><option value="Mantenimiento de red">Mantenimiento de red</option><option value="Feeder y obras">Feeder y obras</option><option value="Ventas en calle">Ventas en calle</option><option value="Ventana de mantenimiento">Ventana de mantenimiento</option><option value="Transporte y flota">Transporte y flota</option><option value="Otros">Otros</option>`;
+            unitCostInput.disabled = false; unitCostInput.classList.remove('disabled-field'); deliveryFree.disabled = false; deliveryCostOption.disabled = false;
+            deliveryCostInput.disabled = false; deliveryCostInput.classList.remove('disabled-field'); costInput.disabled = false; costInput.classList.remove('disabled-field'); providerNameSelect.disabled = false; providerNameSelect.classList.remove('readonly-field'); providerNameSelect.required = true;
+            providerNameSelect.innerHTML = `<option value="" disabled selected>Selecciona un Proveedor</option>`; config.providers.forEach(p => { const opt = document.createElement('option'); opt.value = p; opt.textContent = p; providerNameSelect.appendChild(opt); });
+        }
+        if (departmentSelect.value === 'MSO' && (config.hasMSO || currentProfile === 'presidencia')) { msoObservationsContainer.classList.remove('hidden'); msoObservationsContainer.classList.remove('mso-hidden'); }
+        else { msoObservationsContainer.classList.add('hidden'); if (!config.hasMSO && currentProfile !== 'presidencia') msoObservationsContainer.classList.add('mso-hidden'); }
+        loadCityData(); if (interStaffSelectedList) renderSelectedStaff();
+    }
+
+    async function addRequestToFirestore(request) { const docRef = await firebaseFunctions.addDoc(firebaseFunctions.collection(db, 'foodRequests'), request); return { ...request, firestoreId: docRef.id }; }
+    async function updateRequestInFirestore(requestId, updatedData) { const q = firebaseFunctions.query(firebaseFunctions.collection(db, 'foodRequests'), firebaseFunctions.where('id', '==', requestId)); const snap = await firebaseFunctions.getDocs(q); if (!snap.empty) await firebaseFunctions.updateDoc(firebaseFunctions.doc(db, 'foodRequests', snap.docs[0].id), updatedData); }
+    async function deleteRequestsFromFirestore(requestIds) { const ref = firebaseFunctions.collection(db, 'foodRequests'); await Promise.all(requestIds.map(async id => { const q = firebaseFunctions.query(ref, firebaseFunctions.where('id', '==', id)); const snap = await firebaseFunctions.getDocs(q); if (!snap.empty) await firebaseFunctions.deleteDoc(firebaseFunctions.doc(db, 'foodRequests', snap.docs[0].id)); })); }
+    async function loadRequests() { try { const q = firebaseFunctions.query(firebaseFunctions.collection(db, 'foodRequests'), firebaseFunctions.orderBy('deliveryDate', 'desc')); const snap = await firebaseFunctions.getDocs(q); const requests = []; snap.forEach(doc => requests.push({ ...doc.data(), firestoreId: doc.id })); return requests; } catch(e) { displayMessage('Error al cargar desde la base de datos', 'error'); return []; } }
+
+    function getCurrentDate() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function normalizeDate(ds) { if (!ds) return null; if (typeof ds === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ds)) return ds; try { const d = new Date(ds); if (isNaN(d.getTime())) return null; return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; } catch(e) { return null; } }
+
+    window.editRequest = (id) => {
+        const req = foodRequests.find(r => r.id === id); if (!req) return; editingRequestId = id; departmentSelect.value = req.department; mealTypeSelect.value = req.mealType; eventSelect.value = req.event || '';
+        deliveryPlaceInput.value = req.deliveryPlace; deliveryDateTimeInput.value = normalizeDate(req.deliveryDate) || ''; unitCostInput.value = parseFloat(req.unitCost || 0).toFixed(2); providerNameSelect.value = req.providerName || ''; reasonTextarea.value = req.reason || '';
+        const config = getConfig();
+        if (req.department === 'MSO' && (config.hasMSO || currentProfile === 'presidencia')) { msoObservationsContainer.classList.remove('hidden'); msoObservationsContainer.classList.remove('mso-hidden'); msoObservationsSelect.value = req.msoDepartment || ''; }
+        else { msoObservationsContainer.classList.add('hidden'); if (!config.hasMSO && currentProfile !== 'presidencia') msoObservationsContainer.classList.add('mso-hidden'); msoObservationsSelect.value = ''; }
+        if (currentProfile === 'presidencia') {
+            if (req.externalStaff) { let totalExt = 0; Object.values(req.externalStaff).forEach(v => totalExt += parseInt(v)); presidenciaExternoQtyInput.value = totalExt; } else { presidenciaExternoQtyInput.value = 0; }
+            presidenciaInternoQtyInput.value = (req.interStaff || []).length; selectedInterStaff = req.interStaff ? [...req.interStaff] : [];
+        } else {
+            if (isAdmin || isUser) {
+                document.querySelectorAll('input[name="externalStaff"]').forEach(cb => { cb.checked = false; const qi = document.getElementById(`quantity${cb.value}`); if (qi) { qi.value = '0'; qi.classList.add('hidden-quantity'); } });
+                if (req.externalStaff) { Object.keys(req.externalStaff).forEach(k => { let kNorm = k; if (k === 'ExternalOthers' || k === 'OtrosGuar') kNorm = 'Otros'; const qty = parseInt(req.externalStaff[k]) || 0; if (qty > 0) { const cb = document.getElementById(`check${kNorm}`); const qi = document.getElementById(`quantity${kNorm}`); if (cb && qi) { cb.checked = true; qi.value = qty; qi.classList.remove('hidden-quantity'); } } }); }
+                selectedInterStaff = req.interStaff ? [...req.interStaff] : []; renderSelectedStaff();
             }
         }
+        const delCost = parseFloat(req.deliveryCost || 0);
+        if (delCost > 0 && !isUser) { deliveryCostOption.checked = true; deliveryFree.checked = false; deliveryCostInput.value = delCost.toFixed(2); deliveryCostInput.classList.remove('hidden'); }
+        else { deliveryFree.checked = true; deliveryCostOption.checked = false; deliveryCostInput.value = '0.00'; deliveryCostInput.classList.add('hidden'); }
+        calculateTotalCost(); submitButton.textContent = 'Guardar Cambios'; submitButton.classList.remove('bg-inter-primary', 'hover:bg-blue-700'); submitButton.classList.add('bg-green-600', 'hover:bg-green-700'); addCancelEditButton(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
-        function handleLogout() {
-            isLoggedIn = false; currentProfile = 'admin_ccs'; currentCity = 'ccs';
-            localStorage.removeItem('savedProfile');
-            document.getElementById('loginModal').style.display = 'flex';
-            document.getElementById('profileSelector').style.display = 'none';
-            document.getElementById('loginPassword').value = '';
-            document.getElementById('loginError').classList.add('hidden');
-            document.getElementById('loginProfile').value = 'admin_ccs';
-            location.reload();
-        }
+    window.approveRequest = (id) => { window.editRequest(id); submitButton.textContent = 'Aprobar y Guardar'; };
 
-        function updateCityBadge() {
-            const badge = document.getElementById('cityBadge');
-            const historyBadge = document.getElementById('historyCityBadge');
-            if (!badge) return;
-            if (currentCity === 'ccs') {
-                badge.textContent = 'CCS'; badge.className = 'city-badge city-badge-ccs';
-                if (historyBadge) { historyBadge.textContent = 'CCS'; historyBadge.className = 'city-badge city-badge-ccs text-sm'; }
-            } else if (currentCity === 'guar') {
-                badge.textContent = 'Guarenas'; badge.className = 'city-badge city-badge-guar';
-                if (historyBadge) { historyBadge.textContent = 'Guarenas'; historyBadge.className = 'city-badge city-badge-guar text-sm'; }
-            } else if (currentCity === 'mso') {
-                badge.textContent = 'MSO'; badge.className = 'city-badge city-badge-mso';
-                if (historyBadge) { historyBadge.textContent = 'MSO'; historyBadge.className = 'city-badge city-badge-mso text-sm'; }
-            }
-        }
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault(); let externalStaffData = {};
+        if (isPresidencia) {
+            const qtyExt = parseInt(presidenciaExternoQtyInput.value) || 0; if (qtyExt > 0) externalStaffData['Otros'] = qtyExt;
+            const qtyInt = parseInt(presidenciaInternoQtyInput.value) || 0; selectedInterStaff = []; for(let i=0; i<qtyInt; i++) { selectedInterStaff.push(`Empleado Interno ${i+1}`); }
+        } else if (isAdmin || isUser) { document.querySelectorAll('input[name="externalStaff"]:checked').forEach(cb => { const qi = document.getElementById(`quantity${cb.value}`); const qty = parseInt(qi ? qi.value : 0) || 0; if (qty > 0) externalStaffData[cb.value] = qty; }); }
+        const totalQty = calculateTotalQuantity(); const delCost = deliveryFree.checked ? 0 : (parseFloat(deliveryCostInput.value) || 0); const unitCostVal = isUser ? 0 : (parseFloat(unitCostInput.value) || 0); const totalCost = isUser ? 0 : ((totalQty * unitCostVal) + delCost);
+        if (totalQty === 0) { displayMessage('El total de comidas debe ser mayor a 0.', 'error'); return; }
+        if (!departmentSelect.value) { displayMessage('Debe seleccionar un Departamento/Área.', 'error'); return; }
+        if (!isUser && !providerNameSelect.value) { displayMessage('Debe seleccionar un Proveedor.', 'error'); return; }
+        if (!eventSelect.value) { displayMessage('Debe seleccionar un Evento.', 'error'); return; }
+        if (!reasonTextarea.value.trim()) { displayMessage('Debe completar el Motivo de la Solicitud.', 'error'); return; }
+        const status = isUser ? 'pendiente' : 'aprobado'; const approver = getApprover(departmentSelect.value, msoObservationsSelect.value);
+        const newReq = { id: editingRequestId || Date.now(), department: departmentSelect.value, mealType: mealTypeSelect.value, event: eventSelect.value, externalStaff: externalStaffData, interStaff: selectedInterStaff, totalQuantity: totalQty, deliveryPlace: deliveryPlaceInput.value, deliveryDate: deliveryDateTimeInput.value, unitCost: unitCostVal, deliveryCost: delCost, totalCost: totalCost, providerName: providerNameSelect.value || (isUser ? 'Por definir' : ''), reason: reasonTextarea.value, registrationDate: new Date().toISOString(), approvedBy: approver, status: status, city: currentCity, externalStaffTotal: Object.values(externalStaffData).reduce((a,b) => a+b, 0), interStaffTotal: selectedInterStaff.length };
+        const config = getConfig(); if (departmentSelect.value === 'MSO' && (config.hasMSO || currentProfile === 'presidencia') && msoObservationsSelect.value) { newReq.msoDepartment = msoObservationsSelect.value; }
+        try {
+            if (editingRequestId) { await updateRequestInFirestore(editingRequestId, newReq); const idx = foodRequests.findIndex(r => r.id === editingRequestId); if (idx !== -1) foodRequests[idx] = newReq; displayMessage('Solicitud actualizada con éxito.', 'success'); resetFormAndEditing(); }
+            else { const added = await addRequestToFirestore(newReq); foodRequests.push(added); displayMessage('Solicitud registrada con éxito.', 'success'); form.reset(); initializeForm(); }
+            renderTable(getFilteredRequestsForDisplay()); updateSummaryTotals(getFilteredRequestsForDisplay());
+        } catch(e) { displayMessage('Error al guardar: '+e.message, 'error'); }
+    });
 
-        async function initializeApplication() {
-            if (!window.firebaseDb || !window.firebaseFunctions) {
-                console.error("Firebase no inicializado");
-                alert('Error: Firebase no se pudo inicializar');
-                return;
-            }
-            db = window.firebaseDb;
-            firebaseFunctions = window.firebaseFunctions;
-            setupTabNavigation();
-            await initializeAppContent();
-            const isAdmin = currentProfile === 'admin_ccs' || currentProfile === 'admin_guar';
-            ['fixCityBtn', 'fixTotalsBtn', 'auditBtn'].forEach(id => {
-                const btn = document.getElementById(id);
-                if (btn) btn.style.display = isAdmin ? 'inline-block' : 'none';
-            });
-        }
+    function formatCost(c) { return `$${parseFloat(c || 0).toFixed(2)}`; }
 
-        function setupTabNavigation() {
-            const tabButtons = document.querySelectorAll('.tab-button'), tabContents = document.querySelectorAll('.tab-content');
-            tabButtons.forEach(btn => btn.addEventListener('click', () => {
-                tabButtons.forEach(b => b.classList.remove('active'));
-                tabContents.forEach(c => c.classList.remove('active'));
-                btn.classList.add('active');
-                const tabId = btn.getAttribute('data-tab');
-                const tabContent = document.getElementById(`${tabId}-tab`);
-                if (tabContent) tabContent.classList.add('active');
-                if (tabId === 'financial-reports' && (currentProfile === 'admin_ccs' || currentProfile === 'admin_guar')) {
-                    setTimeout(() => { if (typeof updateCharts === 'function') updateCharts(); }, 100);
-                }
+    function renderTable(requests = foodRequests) {
+        let filtered = getFilteredRequestsForDisplay();
+        if (isPresidencia && activeFilters.length === 0) { filtered = filtered.filter(r => r.msoDepartment === 'Presidencia'); }
+        if (activeFilters.length) {
+            filtered = filtered.filter(r => activeFilters.every(f => {
+                const t = f.term.toLowerCase();
+                if (f.field === 'all') return (r.department||'').toLowerCase().includes(t) || (r.mealType||'').toLowerCase().includes(t) || (r.deliveryPlace||'').toLowerCase().includes(t) || (r.providerName||'').toLowerCase().includes(t) || (r.reason||'').toLowerCase().includes(t) || (r.interStaff && r.interStaff.some(s => s.toLowerCase().includes(t))) || (r.msoDepartment && r.msoDepartment.toLowerCase().includes(t));
+                if (f.field === 'department') return (r.department||'').toLowerCase().includes(t) || (r.msoDepartment && r.msoDepartment.toLowerCase().includes(t));
+                if (f.field === 'mealType') return (r.mealType||'').toLowerCase().includes(t);
+                if (f.field === 'provider') return (r.providerName||'').toLowerCase().includes(t);
+                if (f.field === 'staff') return r.interStaff && r.interStaff.some(s => s.toLowerCase().includes(t));
+                return true;
             }));
         }
-
-        async function initializeAppContent() {
-            const form = document.getElementById('foodRequestForm');
-            const departmentSelect = document.getElementById('department');
-            const msoObservationsContainer = document.getElementById('msoObservationsContainer');
-            const msoObservationsSelect = document.getElementById('msoObservations');
-            const mealTypeSelect = document.getElementById('mealType');
-            const eventSelect = document.getElementById('event');
-            const totalQuantityInput = document.getElementById('totalQuantity');
-            const interStaffSearchInput = document.getElementById('interStaffSearch');
-            const interStaffSearchResults = document.getElementById('interStaffSearchResults');
-            const interStaffSelectedList = document.getElementById('interStaffSelected');
-            const deliveryPlaceInput = document.getElementById('deliveryPlace');
-            const deliveryDateTimeInput = document.getElementById('deliveryDateTime');
-            const unitCostInput = document.getElementById('unitCost');
-            const deliveryCostInput = document.getElementById('deliveryCost');
-            const deliveryCostOption = document.getElementById('deliveryCostOption');
-            const deliveryFree = document.getElementById('deliveryFree');
-            const costInput = document.getElementById('cost');
-            const providerNameSelect = document.getElementById('providerName');
-            const reasonTextarea = document.getElementById('reason');
-            const formActionsContainer = document.getElementById('formActions');
-            const tableBody = document.getElementById('foodTableBody');
-            const noRequestsMessage = document.getElementById('noRequestsMessage');
-            const messageBox = document.getElementById('messageBox');
-            const tableView = document.getElementById('tableView');
-            const filterInput = document.getElementById('filterInput');
-            const addFilterBtn = document.getElementById('addFilterBtn');
-            const activeFiltersContainer = document.getElementById('activeFilters');
-            const clearAllFiltersBtn = document.getElementById('clearAllFiltersBtn');
-            const exportCsvBtn = document.getElementById('exportCsvBtn');
-            const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
-            const selectAllCheckboxes = document.getElementById('selectAllCheckboxes');
-            const submitButton = form.querySelector('button[type="submit"]');
-            const deleteModal = document.getElementById('deleteModal');
-            const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
-            const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
-            const modalText = document.getElementById('modalText');
-            const dailyTotalEl = document.getElementById('dailyTotal');
-            const weeklyTotalEl = document.getElementById('weeklyTotal');
-            const monthlyTotalEl = document.getElementById('monthlyTotal');
-
-            const presidenciaExternoQtyContainer = document.getElementById('presidenciaExternoQtyContainer');
-            const presidenciaExternoQtyInput = document.getElementById('presidenciaExternoQty');
-            const presidenciaInternoQtyContainer = document.getElementById('presidenciaInternoQtyContainer');
-            const presidenciaInternoQtyInput = document.getElementById('presidenciaInternoQty');
-            const externalStaffMainContainer = document.getElementById('externalStaffMainContainer');
-            const interStaffMainContainer = document.getElementById('interStaffMainContainer');
-
-            let monthlyProvidersChart = null, annualProvidersChart = null, departmentExpensesChart = null, departmentRequestsChart = null, staffRequestsChart = null;
-            const CHART_COLORS = { 'Monteluso': '#5CE1E6', 'Susi fresh': '#00B8D9', 'Cumbes Barlovento': '#FF9800', 'Al momento': '#005BAA', 'Sub_Brayan': '#E85D04', 'Corporación Stark (Bunker)': '#6A4C93', 'otros': '#667EEA', 'fondo': '#E2E8F0' };
-            let foodRequests = [], selectedInterStaff = [], editingRequestId = null, activeFilters = [];
-
-            const isAdmin = currentProfile === 'admin_ccs' || currentProfile === 'admin_guar';
-            const isAdminCcs = currentProfile === 'admin_ccs';
-            const isAdminGuar = currentProfile === 'admin_guar';
-            const isUser = currentProfile === 'user_ccs' || currentProfile === 'user_guar';
-            const isPresidencia = currentProfile === 'presidencia';
-            const isUserCcs = currentProfile === 'user_ccs';
-            const isUserGuar = currentProfile === 'user_guar';
-
-            function getConfig() { return getCityConfig(currentCity); }
-
-            // ⭐ CORRECCIÓN: getStaffList ahora devuelve la lista según el PERFIL, no la ciudad
-            function getStaffList() {
-                if (isAdminCcs || isUserCcs) return CITY_CONFIG.ccs.staffList || [];
-                if (isAdminGuar || isUserGuar) return CITY_CONFIG.guar.staffList || [];
-                if (isPresidencia) return CITY_CONFIG.ccs.staffList || [];
-                return getConfig().staffList || [];
+        filtered.sort((a,b) => new Date(b.deliveryDate+'T12:00:00') - new Date(a.deliveryDate+'T12:00:00'));
+        tableBody.innerHTML = '';
+        if (!filtered.length) { noRequestsMessage.classList.remove('hidden'); tableView.classList.add('hidden'); return; }
+        noRequestsMessage.classList.add('hidden'); tableView.classList.remove('hidden');
+        filtered.forEach(r => {
+            const extText = r.externalStaff ? Object.keys(r.externalStaff).map(k => { let kNorm = k; if (k === 'ExternalOthers' || k === 'OtrosGuar') kNorm = 'Otros'; return `${kNorm} (${r.externalStaff[k]})`; }).join(', ') : 'N/A';
+            const interText = r.interStaff ? r.interStaff.join(', ') : 'N/A';
+            const dispDate = new Date(r.deliveryDate+'T12:00:00').toLocaleDateString('es-ES', { year: 'numeric', month: '2-digit', day: '2-digit' });
+            const dispDept = r.department === 'MSO' && r.msoDepartment ? `${r.department} (${r.msoDepartment})` : r.department;
+            const approver = r.approvedBy || getApprover(r.department, r.msoDepartment);
+            const badge = r.status === 'pendiente' ? '<span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">Pendiente</span>' : '<span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">Aprobado</span>';
+            const cityBadge = r.city === 'guar' ? '<span class="city-badge city-badge-guar text-xs">Guarenas</span>' : '<span class="city-badge city-badge-ccs text-xs">CCS</span>';
+            const row = tableBody.insertRow();
+            if (isAdmin) {
+                const actions = r.status === 'pendiente' ? `<button onclick="approveRequest(${r.id})" class="bg-green-500 hover:bg-green-600 text-white py-1 px-2 rounded-md text-xs">Aprobar</button><button onclick="editRequest(${r.id})" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-2 rounded-md text-xs">Editar</button><button onclick="deleteSingleRequest(${r.id})" class="bg-red-500 hover:bg-red-600 text-white py-1 px-2 rounded-md text-xs">Eliminar</button>` : `<button onclick="editRequest(${r.id})" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-2 rounded-md text-xs">Editar</button><button onclick="deleteSingleRequest(${r.id})" class="bg-red-500 hover:bg-red-600 text-white py-1 px-2 rounded-md text-xs">Eliminar</button>`;
+                row.innerHTML = `<td class="px-4 py-3"><input type="checkbox" data-id="${r.id}" class="row-checkbox"></td><td class="px-4 py-3 text-sm">${dispDate}</td><td class="px-4 py-3 text-sm">${escapeHtml(dispDept)}</td><td class="px-4 py-3 text-sm">${r.mealType}</td><td class="px-4 py-3 text-sm">${escapeHtml(extText)}</td><td class="px-4 py-3 text-sm">${escapeHtml(interText)}</td><td class="px-4 py-3 text-right">${r.totalQuantity}</td><td class="px-4 py-3 text-right font-bold">${formatCost(r.totalCost)}</td><td class="px-4 py-3 text-center">${badge}</td><td class="px-4 py-3 text-right"><div class="action-cell">${actions}</div></td><td class="px-4 py-3 text-center text-sm">${escapeHtml(approver)}</td><td class="px-4 py-3 text-center text-sm">${cityBadge}</td>`;
+            } else if (isPresidencia) {
+                row.innerHTML = `<td class="px-4 py-3"><input type="checkbox" data-id="${r.id}" class="row-checkbox"></td><td class="px-4 py-3 text-sm">${dispDate}</td><td class="px-4 py-3 text-sm">${escapeHtml(dispDept)}</td><td class="px-4 py-3 text-sm">${r.mealType}</td><td class="px-4 py-3 text-right">${r.totalQuantity}</td><td class="px-4 py-3 text-right font-bold">${formatCost(r.totalCost)}</td><td class="px-4 py-3 text-center">${badge}</td><td class="px-4 py-3 text-right"><div class="action-cell"><button onclick="editRequest(${r.id})" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-2 rounded-md text-xs">Editar</button><button onclick="deleteSingleRequest(${r.id})" class="bg-red-500 hover:bg-red-600 text-white py-1 px-2 rounded-md text-xs">Eliminar</button></div></td><td class="px-4 py-3 text-center text-sm">${escapeHtml(approver)}</td><td class="px-4 py-3 text-center text-sm">${cityBadge}</td>`;
+            } else {
+                row.innerHTML = `<td class="px-4 py-3 text-sm">${dispDate}</td><td class="px-4 py-3 text-sm">${escapeHtml(dispDept)}</td><td class="px-4 py-3 text-sm">${r.mealType}</td><td class="px-4 py-3 text-right">${r.totalQuantity}</td><td class="px-4 py-3 text-right font-bold">${formatCost(r.totalCost)}</td><td class="px-4 py-3 text-center">${badge}</td><td class="px-4 py-3 text-center text-sm">${escapeHtml(approver)}</td><td class="px-4 py-3 text-center text-sm">${cityBadge}</td>`;
             }
+        });
+        if (selectAllCheckboxes) selectAllCheckboxes.checked = false;
+    }
 
-            function getFilteredRequestsForDisplay() {
-                let requests = foodRequests.slice();
-                if (isAdminCcs || isUserCcs) {
-                    requests = requests.filter(req => req.city === 'ccs' || !req.city || req.city === '' || req.city === 'mso');
-                } else if (isAdminGuar || isUserGuar) {
-                    requests = requests.filter(req => req.city === 'guar');
-                } else if (isPresidencia) {
-                    requests = requests.filter(req => req.department === 'MSO');
-                }
-                return requests;
-            }
+    window.deleteSingleRequest = (id) => {
+        modalText.textContent = '¿Estás seguro de que quieres eliminar esta solicitud?'; deleteModal.classList.remove('hidden');
+        confirmDeleteBtn.onclick = async () => { try { await deleteRequestsFromFirestore([id]); foodRequests = foodRequests.filter(r => r.id !== id); renderTable(getFilteredRequestsForDisplay()); updateSummaryTotals(getFilteredRequestsForDisplay()); deleteModal.classList.add('hidden'); displayMessage('Solicitud eliminada.', 'success'); } catch(e) { displayMessage('Error al eliminar: '+e.message, 'error'); deleteModal.classList.add('hidden'); } };
+        cancelDeleteBtn.onclick = () => deleteModal.classList.add('hidden');
+    };
 
-            function getApprover(department, msoDepartment) { return getConfig().getApprover(department, msoDepartment); }
+    function renderActiveFilters() {
+        activeFiltersContainer.innerHTML = ''; if (!activeFilters.length) return;
+        activeFilters.forEach((f, i) => { const tag = document.createElement('div'); tag.className = 'filter-tag'; tag.innerHTML = `<span>${f.field === 'all' ? 'Todos:' : 'Depto:'} ${escapeHtml(f.term)}</span><span class="filter-tag-remove" data-index="${i}">×</span>`; activeFiltersContainer.appendChild(tag); });
+        activeFiltersContainer.querySelectorAll('.filter-tag-remove').forEach(btn => { btn.addEventListener('click', (e) => { const index = parseInt(e.currentTarget.getAttribute('data-index')); activeFilters.splice(index, 1); renderActiveFilters(); renderTable(); }); });
+    }
 
-            function escapeHtml(str) {
-                if (!str) return '';
-                return str.replace(/[&<>]/g, function(m) {
-                    if (m === '&') return '&amp;';
-                    if (m === '<') return '&lt;';
-                    if (m === '>') return '&gt;';
-                    return m;
-                });
-            }
+    if (addFilterBtn) { addFilterBtn.addEventListener('click', () => { const term = filterInput.value.trim(); if (term) { activeFilters.push({ field: 'all', term: term }); filterInput.value = ''; renderActiveFilters(); renderTable(); } }); }
+    if (clearAllFiltersBtn) { clearAllFiltersBtn.addEventListener('click', () => { activeFilters = []; filterInput.value = ''; renderActiveFilters(); renderTable(); }); }
 
-            function loadCityData() {
-                const config = getConfig();
-                const isPresidenciaProfile = currentProfile === 'presidencia';
-                
-                departmentSelect.innerHTML = `<option value="" disabled selected>Selecciona un Departamento</option>`;
-                if (isPresidenciaProfile) {
-                    const opt = document.createElement('option');
-                    opt.value = 'MSO'; opt.textContent = 'MSO';
-                    departmentSelect.appendChild(opt);
-                    departmentSelect.value = 'MSO';
-                } else {
-                    config.departments.forEach(d => {
-                        const opt = document.createElement('option');
-                        opt.value = d; opt.textContent = d;
-                        departmentSelect.appendChild(opt);
-                    });
-                }
-                
-                providerNameSelect.innerHTML = `<option value="" disabled selected>Selecciona un Proveedor</option>`;
-                config.providers.forEach(p => {
-                    const opt = document.createElement('option');
-                    opt.value = p; opt.textContent = p;
-                    providerNameSelect.appendChild(opt);
-                });
-                
-                const externalContainer = document.getElementById('externalStaffContainer');
-                if (externalContainer) {
-                    externalContainer.innerHTML = '';
-                    config.externalStaff.forEach(item => {
-                        const div = document.createElement('div');
-                        div.className = 'flex items-center justify-between';
-                        div.innerHTML = `
-                            <div class="flex items-center space-x-2">
-                                <input type="checkbox" id="check${item.id}" name="externalStaff" value="${item.id}" class="form-checkbox h-5 w-5 md:h-4 md:w-4 text-inter-primary rounded">
-                                <label for="check${item.id}" class="text-gray-700 text-sm md:text-base">${item.label}</label>
-                            </div>
-                            <input type="number" id="quantity${item.id}" min="0" value="0" class="w-16 md:w-20 px-2 py-1 border border-gray-300 rounded-md shadow-sm hidden-quantity" placeholder="Cant">
-                        `;
-                        externalContainer.appendChild(div);
-                    });
-                    document.querySelectorAll('input[name="externalStaff"]').forEach(cb => {
-                        cb.addEventListener('change', function(e) {
-                            const quantityInput = document.getElementById(`quantity${e.target.value}`);
-                            if (quantityInput) {
-                                if (e.target.checked) {
-                                    quantityInput.classList.remove('hidden-quantity');
-                                    if (parseInt(quantityInput.value) === 0) quantityInput.value = 1;
-                                } else {
-                                    quantityInput.classList.add('hidden-quantity');
-                                    quantityInput.value = 0;
-                                }
-                                calculateTotalQuantity();
-                                calculateTotalCost();
-                            }
-                        });
-                    });
-                    document.querySelectorAll('input[type="number"][id^="quantity"]').forEach(input => {
-                        input.addEventListener('input', function() {
-                            let val = parseInt(this.value);
-                            if (isNaN(val) || val < 0) { val = 0; this.value = 0; }
-                            const checkboxId = this.id.replace('quantity', 'check');
-                            const checkbox = document.getElementById(checkboxId);
-                            if (checkbox) {
-                                checkbox.checked = val > 0;
-                                if (val === 0) this.classList.add('hidden-quantity');
-                                else this.classList.remove('hidden-quantity');
-                            }
-                            calculateTotalQuantity();
-                            calculateTotalCost();
-                        });
-                    });
-                }
-                
-                if (isPresidenciaProfile) {
-                    msoObservationsContainer.classList.remove('hidden');
-                    msoObservationsContainer.classList.remove('mso-hidden');
-                    externalStaffMainContainer.style.display = 'none'; 
-                    interStaffMainContainer.style.display = 'none';
-                } else if (!config.hasMSO) {
-                    msoObservationsContainer.classList.add('mso-hidden');
-                    msoObservationsContainer.classList.add('hidden');
-                } else {
-                    msoObservationsContainer.classList.remove('mso-hidden');
-                }
-                
-                updateCityBadge();
-                // ⭐ CORRECCIÓN: NO se borra selectedInterStaff aquí
-                calculateTotalQuantity();
-                calculateTotalCost();
-            }
+    function updateSummaryTotals(requests) {
+        let daily = 0, weekly = 0, monthly = 0;
+        const today = new Date(); const firstDayOfWeek = new Date(today.setDate(today.getDate() - today.getDay()));
+        const currentMonth = new Date().getMonth(); const currentYear = new Date().getFullYear();
+        requests.forEach(r => {
+            const cost = parseFloat(r.totalCost) || 0;
+            if (r.deliveryDate) { const d = new Date(r.deliveryDate + 'T12:00:00'); const dStr = d.toISOString().slice(0, 10); const todayStr = new Date().toISOString().slice(0, 10); if (dStr === todayStr) daily += cost; if (d >= firstDayOfWeek) weekly += cost; if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) monthly += cost; }
+        });
+        if (dailyTotalEl) dailyTotalEl.textContent = `$${daily.toFixed(2)}`;
+        if (weeklyTotalEl) weeklyTotalEl.textContent = `$${weekly.toFixed(2)}`;
+        if (monthlyTotalEl) monthlyTotalEl.textContent = `$${monthly.toFixed(2)}`;
+    }
 
-            function calculateTotalQuantity() {
-                let externalTotal = 0, internalTotal = 0;
-                
-                if (isPresidencia) {
-                    externalTotal = parseInt(presidenciaExternoQtyInput.value) || 0;
-                    internalTotal = parseInt(presidenciaInternoQtyInput.value) || 0;
-                } else {
-                    const isAdminOrUser = isAdmin || isUser;
-                    if (isAdminOrUser) {
-                        document.querySelectorAll('input[type="number"][id^="quantity"]').forEach(input => {
-                            externalTotal += parseInt(input.value) || 0;
-                        });
-                        internalTotal = selectedInterStaff.length;
-                    }
-                }
-                
-                const total = externalTotal + internalTotal;
-                if (totalQuantityInput) totalQuantityInput.value = total;
-                return total;
-            }
+    if (exportCsvBtn) {
+        exportCsvBtn.addEventListener('click', () => {
+            const data = getFilteredRequestsForDisplay();
+            const headers = ['Fecha', 'Departamento', 'Sub-Depto MSO', 'Tipo', 'Evento', 'Personal Externo', 'Personal Inter', 'Total Comidas', 'Costo Unitario', 'Delivery', 'Costo Total', 'Proveedor', 'Lugar Entrega', 'Motivo', 'Estado', 'Aprobado por', 'Ciudad'];
+            const escapeCSV = (val) => { if (val === null || val === undefined) return ''; let s = String(val); if (/[;"\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"'; return s; };
+            const rows = data.map(r => { const ext = r.externalStaff ? Object.keys(r.externalStaff).map(k => { let n = (k === 'ExternalOthers' || k === 'OtrosGuar') ? 'Otros' : k; return `${n} (${r.externalStaff[k]})`; }).join(', ') : ''; const inter = (r.interStaff || []).join(', '); return [ r.deliveryDate || '', r.department || '', r.msoDepartment || '', r.mealType || '', r.event || '', ext, inter, r.totalQuantity || 0, parseFloat(r.unitCost || 0).toFixed(2), parseFloat(r.deliveryCost || 0).toFixed(2), parseFloat(r.totalCost || 0).toFixed(2), r.providerName || '', r.deliveryPlace || '', r.reason || '', r.status || '', r.approvedBy || '', r.city === 'guar' ? 'Guarenas' : (r.city === 'mso' ? 'MSO' : 'CCS') ].map(escapeCSV).join(';'); });
+            const csv = [headers.join(';'), ...rows].join('\r\n');
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `solicitudes_comidas_${new Date().toISOString().slice(0,10)}.csv`; link.click(); displayMessage(`Exportados ${data.length} registros a CSV.`, 'success');
+        });
+    }
 
-            function calculateTotalCost() {
-                const total = calculateTotalQuantity();
-                const unit = parseFloat(unitCostInput.value) || 0;
-                let delivery = 0;
-                if (!isUser) {
-                    delivery = deliveryFree.checked ? 0 : (parseFloat(deliveryCostInput.value) || 0);
-                }
-                const totalCost = (total * unit) + delivery;
-                if (costInput) costInput.value = totalCost.toFixed(2);
-                return totalCost;
-            }
+    if (selectAllCheckboxes) { selectAllCheckboxes.addEventListener('change', (e) => { document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = e.target.checked); }); }
+    if (deleteSelectedBtn) {
+        deleteSelectedBtn.addEventListener('click', () => {
+            const selectedIds = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => parseInt(cb.getAttribute('data-id')));
+            if (!selectedIds.length) return displayMessage('No hay solicitudes seleccionadas.', 'error');
+            modalText.textContent = `¿Estás seguro de eliminar ${selectedIds.length} solicitud(es)?`; deleteModal.classList.remove('hidden');
+            confirmDeleteBtn.onclick = async () => { try { await deleteRequestsFromFirestore(selectedIds); foodRequests = foodRequests.filter(r => !selectedIds.includes(r.id)); renderTable(getFilteredRequestsForDisplay()); updateSummaryTotals(getFilteredRequestsForDisplay()); deleteModal.classList.add('hidden'); displayMessage('Solicitudes eliminadas.', 'success'); } catch(e) { displayMessage('Error al eliminar: '+e.message, 'error'); deleteModal.classList.add('hidden'); } };
+            cancelDeleteBtn.onclick = () => deleteModal.classList.add('hidden');
+        });
+    }
 
-            function renderSelectedStaff() {
-                if (!interStaffSelectedList) return;
-                interStaffSelectedList.innerHTML = '';
-                if (selectedInterStaff.length === 0) {
-                    const li = document.createElement('li');
-                    li.className = 'text-xs text-gray-400 italic p-1';
-                    li.textContent = 'Ningún empleado seleccionado';
-                    interStaffSelectedList.appendChild(li);
-                } else {
-                    selectedInterStaff.forEach(name => {
-                        const li = document.createElement('li');
-                        li.className = 'flex items-center justify-between text-sm bg-blue-50 p-2 rounded';
-                        li.innerHTML = `<span class="text-gray-700 truncate">${escapeHtml(name)}</span><button type="button" data-name="${escapeHtml(name)}" class="remove-staff-btn text-red-500 hover:text-red-700 ml-2 font-bold px-2">&times;</button>`;
-                        interStaffSelectedList.appendChild(li);
-                    });
-                }
-                interStaffSelectedList.querySelectorAll('.remove-staff-btn').forEach(btn => {
-                    btn.addEventListener('click', function() {
-                        const name = this.getAttribute('data-name');
-                        selectedInterStaff = selectedInterStaff.filter(n => n !== name);
-                        renderSelectedStaff();
-                        calculateTotalQuantity();
-                        calculateTotalCost();
-                    });
-                });
-                calculateTotalQuantity();
-                calculateTotalCost();
-            }
-
-            if (interStaffSearchInput) {
-                interStaffSearchInput.addEventListener('keypress', (e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        const val = interStaffSearchInput.value.trim();
-                        if (val) {
-                            const nameToAdd = val.toUpperCase();
-                            if (!selectedInterStaff.includes(nameToAdd)) {
-                                selectedInterStaff.push(nameToAdd);
-                                interStaffSearchInput.value = '';
-                                renderSelectedStaff();
-                                interStaffSearchResults.classList.add('hidden');
-                            }
-                        }
-                    }
-                });
-
-                interStaffSearchInput.addEventListener('input', () => {
-                    const query = normalizarTexto(interStaffSearchInput.value);
-                    interStaffSearchResults.innerHTML = '';
-                    if (query.length < 2) { interStaffSearchResults.classList.add('hidden'); return; }
-                    const filtered = getStaffList()
-                        .filter(s => normalizarTexto(s.name).includes(query) && !selectedInterStaff.includes(s.name))
-                        .slice(0, 10);
-                    if (filtered.length > 0) {
-                        filtered.forEach(s => {
-                            const li = document.createElement('li');
-                            li.className = 'p-2 hover:bg-inter-accent-light hover:text-white cursor-pointer';
-                            li.textContent = s.name;
-                            li.setAttribute('data-name', s.name);
-                            li.addEventListener('click', (e) => {
-                                const name = e.currentTarget.getAttribute('data-name');
-                                if (!selectedInterStaff.includes(name)) {
-                                    selectedInterStaff.push(name);
-                                    interStaffSearchInput.value = '';
-                                    interStaffSearchResults.classList.add('hidden');
-                                    renderSelectedStaff();
-                                }
-                            });
-                            interStaffSearchResults.appendChild(li);
-                        });
-                        interStaffSearchResults.classList.remove('hidden');
-                    } else {
-                        interStaffSearchResults.classList.add('hidden');
-                    }
-                });
-            }
-
-            if (deliveryFree && deliveryCostOption && deliveryCostInput) {
-                document.querySelectorAll('input[name="deliveryOption"]').forEach(radio => radio.addEventListener('change', () => {
-                    if (deliveryCostOption.checked && !isUser) deliveryCostInput.classList.remove('hidden');
-                    else { deliveryCostInput.classList.add('hidden'); deliveryCostInput.value = '0.00'; }
-                    calculateTotalCost();
-                }));
-            }
-            if (unitCostInput) unitCostInput.addEventListener('input', calculateTotalCost);
-            if (deliveryCostInput) deliveryCostInput.addEventListener('input', calculateTotalCost);
-            
-            if (presidenciaExternoQtyInput) {
-                presidenciaExternoQtyInput.addEventListener('input', () => {
-                    calculateTotalQuantity();
-                    calculateTotalCost();
-                });
-            }
-            if (presidenciaInternoQtyInput) {
-                presidenciaInternoQtyInput.addEventListener('input', () => {
-                    calculateTotalQuantity();
-                    calculateTotalCost();
-                });
-            }
-
-            departmentSelect.addEventListener('change', function() {
-                const config = getConfig();
-                const isPresidenciaProfile = currentProfile === 'presidencia';
-                if (this.value === 'MSO' && (config.hasMSO || isPresidenciaProfile)) {
-                    msoObservationsContainer.classList.remove('hidden');
-                    msoObservationsContainer.classList.remove('mso-hidden');
-                } else {
-                    msoObservationsContainer.classList.add('hidden');
-                    if (!config.hasMSO) msoObservationsContainer.classList.add('mso-hidden');
-                    msoObservationsSelect.value = '';
-                }
-            });
-
-            function displayMessage(msg, type = 'success') {
-                if (!messageBox) return;
-                messageBox.textContent = msg;
-                messageBox.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700');
-                if (type === 'error') messageBox.classList.add('bg-red-100', 'text-red-700');
-                else messageBox.classList.add('bg-green-100', 'text-green-700');
-                setTimeout(() => { if (messageBox) messageBox.classList.add('hidden'); }, 5000);
-            }
-
-            function addCancelEditButton() {
-                if (!document.getElementById('cancelEditBtn')) {
-                    const btn = document.createElement('button');
-                    btn.id = 'cancelEditBtn'; btn.type = 'button'; btn.textContent = 'Cancelar Edición';
-                    btn.className = 'bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg shadow-md w-full sm:w-auto mt-2 sm:mt-0';
-                    btn.addEventListener('click', resetFormAndEditing);
-                    formActionsContainer.insertBefore(btn, submitButton);
-                }
-            }
-            function removeCancelEditButton() {
-                const btn = document.getElementById('cancelEditBtn');
-                if (btn) btn.remove();
-            }
-            function resetFormAndEditing() {
-                form.reset();
-                initializeForm();
-                submitButton.textContent = 'Registrar Solicitud';
-                submitButton.classList.remove('bg-green-600', 'hover:bg-green-700');
-                submitButton.classList.add('bg-inter-primary', 'hover:bg-blue-700');
-                removeCancelEditButton();
-                if (deliveryCostInput) deliveryCostInput.classList.add('hidden');
-                loadCityData();
-            }
-
-            function initializeForm() {
-                if (deliveryDateTimeInput) deliveryDateTimeInput.value = getCurrentDate();
-                if (unitCostInput) unitCostInput.value = '0.00';
-                if (deliveryCostInput) deliveryCostInput.value = '0.00';
-                if (costInput) costInput.value = '0.00';
-                if (totalQuantityInput) totalQuantityInput.value = '0';
-                if (presidenciaExternoQtyInput) presidenciaExternoQtyInput.value = '0';
-                if (presidenciaInternoQtyInput) presidenciaInternoQtyInput.value = '0';
-                
-                editingRequestId = null;
-                if (submitButton) {
-                    submitButton.textContent = 'Registrar Solicitud';
-                    submitButton.classList.remove('bg-green-600', 'hover:bg-green-700');
-                    submitButton.classList.add('bg-inter-primary', 'hover:bg-blue-700');
-                }
-                removeCancelEditButton();
-                document.querySelectorAll('input[name="externalStaff"]').forEach(cb => {
-                    if (cb) {
-                        cb.checked = false;
-                        const qi = document.getElementById(`quantity${cb.value}`);
-                        if (qi) { qi.value = '0'; qi.classList.add('hidden-quantity'); }
-                    }
-                });
-                selectedInterStaff = [];
-                if (interStaffSelectedList) renderSelectedStaff();
-                if (departmentSelect && departmentSelect.value !== 'MSO') {
-                    if (msoObservationsContainer) {
-                        msoObservationsContainer.classList.add('hidden');
-                        const config = getConfig();
-                        if (!config.hasMSO && currentProfile !== 'presidencia') msoObservationsContainer.classList.add('mso-hidden');
-                    }
-                    if (msoObservationsSelect) msoObservationsSelect.value = '';
-                }
-                updateUIForProfile();
-                loadCityData();
-                if (interStaffSelectedList) renderSelectedStaff();
-            }
-
-            function updateUIForProfile() {
-                const config = getConfig();
-                const isPresidenciaProfile = currentProfile === 'presidencia';
-                if (isPresidenciaProfile) {
-                    presidenciaExternoQtyContainer.classList.remove('hidden');
-                    presidenciaInternoQtyContainer.classList.remove('hidden');
-                    externalStaffMainContainer.style.display = 'none';
-                    interStaffMainContainer.style.display = 'none';
-
-                    departmentSelect.innerHTML = `<option value="" disabled selected>Selecciona un Departamento</option><option value="MSO">MSO</option>`;
-                    departmentSelect.value = 'MSO';
-                    msoObservationsSelect.innerHTML = `<option value="" selected>Selecciona departamento MSO</option><option value="Presidencia">Presidencia</option><option value="Personal Visitante">Personal Visitante</option>`;
-                    msoObservationsSelect.value = 'Presidencia';
-                    eventSelect.innerHTML = `<option value="" disabled selected>Selecciona un Evento</option><option value="Evento extraordinario">Evento extraordinario</option><option value="Otros">Otros</option>`;
-                    msoObservationsContainer.classList.remove('hidden');
-                    msoObservationsContainer.classList.remove('mso-hidden');
-                    unitCostInput.disabled = false; unitCostInput.classList.remove('disabled-field');
-                    deliveryFree.disabled = false; deliveryCostOption.disabled = false;
-                    deliveryCostInput.disabled = false; deliveryCostInput.classList.remove('disabled-field');
-                    providerNameSelect.disabled = false; providerNameSelect.classList.remove('readonly-field');
-                    providerNameSelect.required = true;
-                    providerNameSelect.innerHTML = `<option value="" disabled selected>Selecciona un Proveedor</option>`;
-                    config.providers.forEach(p => {
-                        const opt = document.createElement('option');
-                        opt.value = p; opt.textContent = p;
-                        providerNameSelect.appendChild(opt);
-                    });
-                } else if (isUser) {
-                    presidenciaExternoQtyContainer.classList.add('hidden');
-                    presidenciaInternoQtyContainer.classList.add('hidden');
-                    departmentSelect.innerHTML = `<option value="" disabled selected>Selecciona un Departamento</option>`;
-                    config.departments.forEach(d => {
-                        const opt = document.createElement('option');
-                        opt.value = d; opt.textContent = d;
-                        departmentSelect.appendChild(opt);
-                    });
-                    if (!config.hasMSO) {
-                        msoObservationsContainer.classList.add('mso-hidden');
-                        msoObservationsContainer.classList.add('hidden');
-                    }
-                    msoObservationsSelect.innerHTML = `<option value="" selected>Selecciona departamento MSO</option><option value="Marketing">Marketing</option><option value="Presidencia">Presidencia</option><option value="Interconexiones">Interconexiones</option><option value="Importaciones">Importaciones</option><option value="RRHH MSO">RRHH MSO</option><option value="Documentacion de obras">Documentación de obras</option><option value="Logistica">Logística</option><option value="Personal Visitante">Personal Visitante</option><option value="Backbone">Backbone</option>`;
-                    eventSelect.innerHTML = `<option value="" disabled selected>Selecciona un Evento</option><option value="Evento extraordinario">Evento extraordinario</option><option value="Corte de fibra">Corte de fibra</option><option value="Mantenimiento de red">Mantenimiento de red</option><option value="Feeder y obras">Feeder y obras</option><option value="Ventas en calle">Ventas en calle</option><option value="Ventana de mantenimiento">Ventana de mantenimiento</option><option value="Transporte y flota">Transporte y flota</option><option value="Otros">Otros</option>`;
-                    unitCostInput.disabled = true; unitCostInput.value = '0.00'; unitCostInput.classList.add('disabled-field');
-                    deliveryFree.disabled = true; deliveryCostOption.disabled = true;
-                    deliveryCostInput.disabled = true; deliveryCostInput.classList.add('disabled-field');
-                    costInput.disabled = true; costInput.classList.add('disabled-field');
-                    providerNameSelect.disabled = true; providerNameSelect.classList.add('readonly-field');
-                    providerNameSelect.removeAttribute('required');
-                    providerNameSelect.innerHTML = `<option value="" disabled selected>Selecciona un Proveedor</option>`;
-                    config.providers.forEach(p => {
-                        const opt = document.createElement('option');
-                        opt.value = p; opt.textContent = p;
-                        providerNameSelect.appendChild(opt);
-                    });
-                } else {
-                    presidenciaExternoQtyContainer.classList.add('hidden');
-                    presidenciaInternoQtyContainer.classList.add('hidden');
-                    departmentSelect.innerHTML = `<option value="" disabled selected>Selecciona un Departamento</option>`;
-                    config.departments.forEach(d => {
-                        const opt = document.createElement('option');
-                        opt.value = d; opt.textContent = d;
-                        departmentSelect.appendChild(opt);
-                    });
-                    if (!config.hasMSO) {
-                        msoObservationsContainer.classList.add('mso-hidden');
-                        msoObservationsContainer.classList.add('hidden');
-                    }
-                    msoObservationsSelect.innerHTML = `<option value="" selected>Selecciona departamento MSO</option><option value="Marketing">Marketing</option><option value="Presidencia">Presidencia</option><option value="Interconexiones">Interconexiones</option><option value="Importaciones">Importaciones</option><option value="RRHH MSO">RRHH MSO</option><option value="Documentacion de obras">Documentación de obras</option><option value="Logistica">Logística</option><option value="Personal Visitante">Personal Visitante</option><option value="Backbone">Backbone</option>`;
-                    eventSelect.innerHTML = `<option value="" disabled selected>Selecciona un Evento</option><option value="Evento extraordinario">Evento extraordinario</option><option value="Corte de fibra">Corte de fibra</option><option value="Mantenimiento de red">Mantenimiento de red</option><option value="Feeder y obras">Feeder y obras</option><option value="Ventas en calle">Ventas en calle</option><option value="Ventana de mantenimiento">Ventana de mantenimiento</option><option value="Transporte y flota">Transporte y flota</option><option value="Otros">Otros</option>`;
-                    unitCostInput.disabled = false; unitCostInput.classList.remove('disabled-field');
-                    deliveryFree.disabled = false; deliveryCostOption.disabled = false;
-                    deliveryCostInput.disabled = false; deliveryCostInput.classList.remove('disabled-field');
-                    costInput.disabled = false; costInput.classList.remove('disabled-field');
-                    providerNameSelect.disabled = false; providerNameSelect.classList.remove('readonly-field');
-                    providerNameSelect.required = true;
-                    providerNameSelect.innerHTML = `<option value="" disabled selected>Selecciona un Proveedor</option>`;
-                    config.providers.forEach(p => {
-                        const opt = document.createElement('option');
-                        opt.value = p; opt.textContent = p;
-                        providerNameSelect.appendChild(opt);
-                    });
-                }
-                if (departmentSelect.value === 'MSO' && (config.hasMSO || isPresidenciaProfile)) {
-                    msoObservationsContainer.classList.remove('hidden');
-                    msoObservationsContainer.classList.remove('mso-hidden');
-                } else {
-                    msoObservationsContainer.classList.add('hidden');
-                    if (!config.hasMSO && !isPresidenciaProfile) msoObservationsContainer.classList.add('mso-hidden');
-                }
-                loadCityData();
-                if (interStaffSelectedList) renderSelectedStaff();
-            }
-
-            async function addRequestToFirestore(request) {
-                const docRef = await firebaseFunctions.addDoc(firebaseFunctions.collection(db, 'foodRequests'), request);
-                return { ...request, firestoreId: docRef.id };
-            }
-            async function updateRequestInFirestore(requestId, updatedData) {
-                const q = firebaseFunctions.query(firebaseFunctions.collection(db, 'foodRequests'), firebaseFunctions.where('id', '==', requestId));
-                const snap = await firebaseFunctions.getDocs(q);
-                if (!snap.empty) await firebaseFunctions.updateDoc(firebaseFunctions.doc(db, 'foodRequests', snap.docs[0].id), updatedData);
-            }
-            async function deleteRequestsFromFirestore(requestIds) {
-                const ref = firebaseFunctions.collection(db, 'foodRequests');
-                await Promise.all(requestIds.map(async id => {
-                    const q = firebaseFunctions.query(ref, firebaseFunctions.where('id', '==', id));
-                    const snap = await firebaseFunctions.getDocs(q);
-                    if (!snap.empty) await firebaseFunctions.deleteDoc(firebaseFunctions.doc(db, 'foodRequests', snap.docs[0].id));
-                }));
-            }
-            async function loadRequests() {
-                try {
-                    const q = firebaseFunctions.query(firebaseFunctions.collection(db, 'foodRequests'), firebaseFunctions.orderBy('deliveryDate', 'desc'));
-                    const snap = await firebaseFunctions.getDocs(q);
-                    const requests = [];
-                    snap.forEach(doc => requests.push({ ...doc.data(), firestoreId: doc.id }));
-                    return requests;
-                } catch(e) {
-                    displayMessage('Error al cargar desde la base de datos', 'error');
-                    return [];
-                }
-            }
-
-            function getCurrentDate() {
-                const d = new Date();
-                return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-            }
-            function normalizeDate(ds) {
-                if (!ds) return null;
-                if (typeof ds === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ds)) return ds;
-                try {
-                    const d = new Date(ds);
-                    if (isNaN(d.getTime())) return null;
-                    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-                } catch(e) { return null; }
-            }
-
-            window.editRequest = (id) => {
-                const req = foodRequests.find(r => r.id === id);
-                if (!req) return;
-                editingRequestId = id;
-                departmentSelect.value = req.department;
-                mealTypeSelect.value = req.mealType;
-                eventSelect.value = req.event || '';
-                deliveryPlaceInput.value = req.deliveryPlace;
-                deliveryDateTimeInput.value = normalizeDate(req.deliveryDate) || '';
-                unitCostInput.value = parseFloat(req.unitCost || 0).toFixed(2);
-                providerNameSelect.value = req.providerName || '';
-                reasonTextarea.value = req.reason || '';
-                
-                const config = getConfig();
-                const isPresidenciaProfile = currentProfile === 'presidencia';
-                if (req.department === 'MSO' && (config.hasMSO || isPresidenciaProfile)) {
-                    msoObservationsContainer.classList.remove('hidden');
-                    msoObservationsContainer.classList.remove('mso-hidden');
-                    msoObservationsSelect.value = req.msoDepartment || '';
-                } else {
-                    msoObservationsContainer.classList.add('hidden');
-                    if (!config.hasMSO && !isPresidenciaProfile) msoObservationsContainer.classList.add('mso-hidden');
-                    msoObservationsSelect.value = '';
-                }
-
-                if (isPresidenciaProfile) {
-                    if (req.externalStaff) {
-                        let totalExt = 0;
-                        Object.values(req.externalStaff).forEach(v => totalExt += parseInt(v));
-                        presidenciaExternoQtyInput.value = totalExt;
-                    } else {
-                        presidenciaExternoQtyInput.value = 0;
-                    }
-                    presidenciaInternoQtyInput.value = (req.interStaff || []).length;
-                    selectedInterStaff = req.interStaff ? [...req.interStaff] : [];
-                } else {
-                    const isAdminOrUser = isAdmin || isUser;
-                    if (isAdminOrUser) {
-                        document.querySelectorAll('input[name="externalStaff"]').forEach(cb => {
-                            cb.checked = false;
-                            const qi = document.getElementById(`quantity${cb.value}`);
-                            if (qi) { qi.value = '0'; qi.classList.add('hidden-quantity'); }
-                        });
-                        if (req.externalStaff) {
-                            Object.keys(req.externalStaff).forEach(k => {
-                                let kNorm = k;
-                                if (k === 'ExternalOthers') kNorm = 'Otros';
-                                if (k === 'OtrosGuar') kNorm = 'Otros';
-                                const qty = parseInt(req.externalStaff[k]) || 0;
-                                if (qty > 0) {
-                                    const cb = document.getElementById(`check${kNorm}`);
-                                    const qi = document.getElementById(`quantity${kNorm}`);
-                                    if (cb && qi) { cb.checked = true; qi.value = qty; qi.classList.remove('hidden-quantity'); }
-                                }
-                            });
-                        }
-                        selectedInterStaff = req.interStaff ? [...req.interStaff] : [];
-                        renderSelectedStaff();
-                    }
-                }
-                
-                const delCost = parseFloat(req.deliveryCost || 0);
-                if (delCost > 0 && !isUser) {
-                    deliveryCostOption.checked = true; deliveryFree.checked = false;
-                    deliveryCostInput.value = delCost.toFixed(2);
-                    deliveryCostInput.classList.remove('hidden');
-                } else {
-                    deliveryFree.checked = true; deliveryCostOption.checked = false;
-                    deliveryCostInput.value = '0.00';
-                    deliveryCostInput.classList.add('hidden');
-                }
-                calculateTotalCost();
-                submitButton.textContent = 'Guardar Cambios';
-                submitButton.classList.remove('bg-inter-primary', 'hover:bg-blue-700');
-                submitButton.classList.add('bg-green-600', 'hover:bg-green-700');
-                addCancelEditButton();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            };
-
-            window.approveRequest = (id) => {
-                window.editRequest(id);
-                submitButton.textContent = 'Aprobar y Guardar';
-            };
-
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                let externalStaffData = {};
-                const isAdminOrUser = isAdmin || isUser;
-                
-                if (isPresidencia) {
-                    const qtyExt = parseInt(presidenciaExternoQtyInput.value) || 0;
-                    if (qtyExt > 0) externalStaffData['Otros'] = qtyExt;
-                    
-                    const qtyInt = parseInt(presidenciaInternoQtyInput.value) || 0;
-                    selectedInterStaff = [];
-                    for(let i=0; i<qtyInt; i++) {
-                        selectedInterStaff.push(`Empleado Interno ${i+1}`);
-                    }
-                } else if (isAdminOrUser) {
-                    document.querySelectorAll('input[name="externalStaff"]:checked').forEach(cb => {
-                        const qi = document.getElementById(`quantity${cb.value}`);
-                        const qty = parseInt(qi ? qi.value : 0) || 0;
-                        if (qty > 0) externalStaffData[cb.value] = qty;
-                    });
-                }
-                
-                const totalQty = calculateTotalQuantity();
-                const delCost = deliveryFree.checked ? 0 : (parseFloat(deliveryCostInput.value) || 0);
-                const unitCostVal = isUser ? 0 : (parseFloat(unitCostInput.value) || 0);
-                const totalCost = isUser ? 0 : ((totalQty * unitCostVal) + delCost);
-                
-                if (totalQty === 0) { displayMessage('El total de comidas debe ser mayor a 0.', 'error'); return; }
-                if (!departmentSelect.value) { displayMessage('Debe seleccionar un Departamento/Área.', 'error'); return; }
-                if (!isUser && !providerNameSelect.value) { displayMessage('Debe seleccionar un Proveedor.', 'error'); return; }
-                if (!eventSelect.value) { displayMessage('Debe seleccionar un Evento.', 'error'); return; }
-                if (!reasonTextarea.value.trim()) { displayMessage('Debe completar el Motivo de la Solicitud.', 'error'); return; }
-                
-                const status = isUser ? 'pendiente' : 'aprobado';
-                const approver = getApprover(departmentSelect.value, msoObservationsSelect.value);
-                const newReq = {
-                    id: editingRequestId || Date.now(),
-                    department: departmentSelect.value, mealType: mealTypeSelect.value,
-                    event: eventSelect.value, externalStaff: externalStaffData,
-                    interStaff: selectedInterStaff,
-                    totalQuantity: totalQty, deliveryPlace: deliveryPlaceInput.value,
-                    deliveryDate: deliveryDateTimeInput.value,
-                    unitCost: unitCostVal, deliveryCost: delCost, totalCost: totalCost,
-                    providerName: providerNameSelect.value || (isUser ? 'Por definir' : ''),
-                    reason: reasonTextarea.value, registrationDate: new Date().toISOString(),
-                    approvedBy: approver, status: status, city: currentCity,
-                    externalStaffTotal: Object.values(externalStaffData).reduce((a,b) => a+b, 0),
-                    interStaffTotal: selectedInterStaff.length
-                };
-                const config = getConfig();
-                const isPresidenciaProfile = currentProfile === 'presidencia';
-                if (departmentSelect.value === 'MSO' && (config.hasMSO || isPresidenciaProfile) && msoObservationsSelect.value) {
-                    newReq.msoDepartment = msoObservationsSelect.value;
-                }
-                try {
-                    if (editingRequestId) {
-                        await updateRequestInFirestore(editingRequestId, newReq);
-                        const idx = foodRequests.findIndex(r => r.id === editingRequestId);
-                        if (idx !== -1) foodRequests[idx] = newReq;
-                        displayMessage('Solicitud actualizada con éxito.', 'success');
-                        resetFormAndEditing();
-                    } else {
-                        const added = await addRequestToFirestore(newReq);
-                        foodRequests.push(added);
-                        displayMessage('Solicitud registrada con éxito.', 'success');
-                        form.reset();
-                        initializeForm();
-                    }
-                    renderTable(getFilteredRequestsForDisplay());
-                    updateSummaryTotals(getFilteredRequestsForDisplay());
-                } catch(e) { displayMessage('Error al guardar: '+e.message, 'error'); }
-            });
-
-            function formatCost(c) { return `$${parseFloat(c || 0).toFixed(2)}`; }
-
-            function renderTable(requests = foodRequests) {
-                let filtered = getFilteredRequestsForDisplay();
-                if (isPresidencia && activeFilters.length === 0) {
-                    filtered = filtered.filter(r => r.msoDepartment === 'Presidencia');
-                }
-                if (activeFilters.length) {
-                    filtered = filtered.filter(r => activeFilters.every(f => {
-                        const t = f.term.toLowerCase();
-                        if (f.field === 'all') return (r.department||'').toLowerCase().includes(t) || (r.mealType||'').toLowerCase().includes(t) || (r.deliveryPlace||'').toLowerCase().includes(t) || (r.providerName||'').toLowerCase().includes(t) || (r.reason||'').toLowerCase().includes(t) || (r.interStaff && r.interStaff.some(s => s.toLowerCase().includes(t))) || (r.msoDepartment && r.msoDepartment.toLowerCase().includes(t));
-                        if (f.field === 'department') return (r.department||'').toLowerCase().includes(t) || (r.msoDepartment && r.msoDepartment.toLowerCase().includes(t));
-                        if (f.field === 'mealType') return (r.mealType||'').toLowerCase().includes(t);
-                        if (f.field === 'provider') return (r.providerName||'').toLowerCase().includes(t);
-                        if (f.field === 'staff') return r.interStaff && r.interStaff.some(s => s.toLowerCase().includes(t));
-                        return true;
-                    }));
-                }
-                filtered.sort((a,b) => new Date(b.deliveryDate+'T12:00:00') - new Date(a.deliveryDate+'T12:00:00'));
-                tableBody.innerHTML = '';
-                if (!filtered.length) {
-                    noRequestsMessage.classList.remove('hidden');
-                    tableView.classList.add('hidden');
-                    return;
-                }
-                noRequestsMessage.classList.add('hidden');
-                tableView.classList.remove('hidden');
-                filtered.forEach(r => {
-                    const extText = r.externalStaff ? Object.keys(r.externalStaff).map(k => {
-                        let kNorm = k;
-                        if (k === 'ExternalOthers') kNorm = 'Otros';
-                        if (k === 'OtrosGuar') kNorm = 'Otros';
-                        return `${kNorm} (${r.externalStaff[k]})`;
-                    }).join(', ') : 'N/A';
-                    const interText = r.interStaff ? r.interStaff.join(', ') : 'N/A';
-                    const dispDate = new Date(r.deliveryDate+'T12:00:00').toLocaleDateString('es-ES', { year: 'numeric', month: '2-digit', day: '2-digit' });
-                    const dispDept = r.department === 'MSO' && r.msoDepartment ? `${r.department} (${r.msoDepartment})` : r.department;
-                    const approver = r.approvedBy || getApprover(r.department, r.msoDepartment);
-                    const badge = r.status === 'pendiente' ? '<span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">Pendiente</span>' : '<span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">Aprobado</span>';
-                    const cityBadge = r.city === 'guar' ? '<span class="city-badge city-badge-guar text-xs">Guarenas</span>' : '<span class="city-badge city-badge-ccs text-xs">CCS</span>';
-                    const row = tableBody.insertRow();
-                    if (isAdmin) {
-                        const actions = r.status === 'pendiente'
-                            ? `<button onclick="approveRequest(${r.id})" class="bg-green-500 hover:bg-green-600 text-white py-1 px-2 rounded-md text-xs">Aprobar</button><button onclick="editRequest(${r.id})" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-2 rounded-md text-xs">Editar</button><button onclick="deleteSingleRequest(${r.id})" class="bg-red-500 hover:bg-red-600 text-white py-1 px-2 rounded-md text-xs">Eliminar</button>`
-                            : `<button onclick="editRequest(${r.id})" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-2 rounded-md text-xs">Editar</button><button onclick="deleteSingleRequest(${r.id})" class="bg-red-500 hover:bg-red-600 text-white py-1 px-2 rounded-md text-xs">Eliminar</button>`;
-                        row.innerHTML = `<td class="px-4 py-3"><input type="checkbox" data-id="${r.id}" class="row-checkbox"></td><td class="px-4 py-3 text-sm">${dispDate}</td><td class="px-4 py-3 text-sm">${escapeHtml(dispDept)}</td><td class="px-4 py-3 text-sm">${r.mealType}</td><td class="px-4 py-3 text-sm">${escapeHtml(extText)}</td><td class="px-4 py-3 text-sm">${escapeHtml(interText)}</td><td class="px-4 py-3 text-right">${r.totalQuantity}</td><td class="px-4 py-3 text-right font-bold">${formatCost(r.totalCost)}</td><td class="px-4 py-3 text-center">${badge}</td><td class="px-4 py-3 text-right"><div class="action-cell">${actions}</div></td><td class="px-4 py-3 text-center text-sm">${escapeHtml(approver)}</td><td class="px-4 py-3 text-center text-sm">${cityBadge}</td>`;
-                    } else if (isPresidencia) {
-                        row.innerHTML = `<td class="px-4 py-3"><input type="checkbox" data-id="${r.id}" class="row-checkbox"></td><td class="px-4 py-3 text-sm">${dispDate}</td><td class="px-4 py-3 text-sm">${escapeHtml(dispDept)}</td><td class="px-4 py-3 text-sm">${r.mealType}</td><td class="px-4 py-3 text-right">${r.totalQuantity}</td><td class="px-4 py-3 text-right font-bold">${formatCost(r.totalCost)}</td><td class="px-4 py-3 text-center">${badge}</td><td class="px-4 py-3 text-right"><div class="action-cell"><button onclick="editRequest(${r.id})" class="bg-blue-500 hover:bg-blue-600 text-white py-1 px-2 rounded-md text-xs">Editar</button><button onclick="deleteSingleRequest(${r.id})" class="bg-red-500 hover:bg-red-600 text-white py-1 px-2 rounded-md text-xs">Eliminar</button></div></td><td class="px-4 py-3 text-center text-sm">${escapeHtml(approver)}</td><td class="px-4 py-3 text-center text-sm">${cityBadge}</td>`;
-                    } else {
-                        row.innerHTML = `<td class="px-4 py-3 text-sm">${dispDate}</td><td class="px-4 py-3 text-sm">${escapeHtml(dispDept)}</td><td class="px-4 py-3 text-sm">${r.mealType}</td><td class="px-4 py-3 text-right">${r.totalQuantity}</td><td class="px-4 py-3 text-right font-bold">${formatCost(r.totalCost)}</td><td class="px-4 py-3 text-center">${badge}</td><td class="px-4 py-3 text-center text-sm">${escapeHtml(approver)}</td><td class="px-4 py-3 text-center text-sm">${cityBadge}</td>`;
-                    }
-                });
-                if (selectAllCheckboxes) selectAllCheckboxes.checked = false;
-            }
-
-            window.deleteSingleRequest = (id) => {
-                modalText.textContent = '¿Estás seguro de que quieres eliminar esta solicitud?';
-                deleteModal.classList.remove('hidden');
-                confirmDeleteBtn.onclick = async () => {
-                    try {
-                        await deleteRequestsFromFirestore([id]);
-                        foodRequests = foodRequests.filter(r => r.id !== id);
-                        renderTable(getFilteredRequestsForDisplay());
-                        updateSummaryTotals(getFilteredRequestsForDisplay());
-                        deleteModal.classList.add('hidden');
-                        displayMessage('Solicitud eliminada.', 'success');
-                    } catch(e) { displayMessage('Error al eliminar: '+e.message, 'error'); deleteModal.classList.add('hidden'); }
-                };
-                cancelDeleteBtn.onclick = () => deleteModal.classList.add('hidden');
-            };
-
-            function renderActiveFilters() {
-                activeFiltersContainer.innerHTML = '';
-                if (!activeFilters.length) return;
-                activeFilters.forEach((f, i) => {
-                    const tag = document.createElement('div');
-                    tag.className = 'filter-tag';
-                    tag.innerHTML = `<span>${f.field === 'all' ? 'Todos:' : f.field === 'department' ? 'Depto:' : f.field === 'mealType' ? 'Tipo:' : f.field === 'provider' ? 'Prov:' : 'Personal:'} ${escapeHtml(f.term)}</span><span class="filter-tag-remove" data-index="${i}">×</span>`;
-                    activeFiltersContainer.appendChild(tag);
-                });
-                document.querySelectorAll('.filter-tag-remove').forEach(btn => btn.addEventListener('click', function() {
-                    activeFilters.splice(parseInt(this.getAttribute('data-index')), 1);
-                    renderActiveFilters();
-                }));
-                renderTable();
-            }
-
-            function addFilter() {
-                const term = filterInput.value.trim();
-                if (!term) { displayMessage('Ingrese un término', 'error'); return; }
-                let field = 'all';
-                const tl = term.toLowerCase();
-                if (['desayuno','almuerzo','cena','refrigerios'].some(t => tl.includes(t))) field = 'mealType';
-                else if (tl.includes('monteluso') || tl.includes('susi') || tl.includes('cumbes') || tl.includes('sub_brayan') || tl.includes('corporación')) field = 'provider';
-                else if (tl.split(' ').length >= 2) field = 'staff';
-                else if (tl.includes('admin') || tl.includes('comercial') || tl.includes('gerencia') || tl.includes('head') || tl.includes('mso') || tl.includes('ocad') || tl.includes('obras') || tl.includes('guarenas') || tl.includes('guatire') || tl.includes('presidencia') || tl.includes('visitante') || tl.includes('marketing') || tl.includes('interconexiones') || tl.includes('importaciones') || tl.includes('rrhh') || tl.includes('logistica') || tl.includes('backbone')) field = 'department';
-                activeFilters.push({ field, term });
-                filterInput.value = '';
-                renderActiveFilters();
-            }
-
-            addFilterBtn.addEventListener('click', addFilter);
-            filterInput.addEventListener('keypress', e => { if (e.key === 'Enter') addFilter(); });
-            clearAllFiltersBtn.addEventListener('click', () => { activeFilters = []; filterInput.value = ''; renderActiveFilters(); });
-            if (selectAllCheckboxes) selectAllCheckboxes.addEventListener('change', e => {
-                document.querySelectorAll('.row-checkbox').forEach(cb => { if (cb) cb.checked = e.target.checked; });
-            });
-            if (deleteSelectedBtn) {
-                deleteSelectedBtn.addEventListener('click', async () => {
-                    const selected = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => parseInt(cb.getAttribute('data-id')));
-                    if (!selected.length) { displayMessage('Seleccione al menos una solicitud', 'error'); return; }
-                    modalText.textContent = `¿Eliminar ${selected.length} solicitud(es)?`;
-                    deleteModal.classList.remove('hidden');
-                    confirmDeleteBtn.onclick = async () => {
-                        try {
-                            await deleteRequestsFromFirestore(selected);
-                            foodRequests = foodRequests.filter(r => !selected.includes(r.id));
-                            renderTable(getFilteredRequestsForDisplay());
-                            updateSummaryTotals(getFilteredRequestsForDisplay());
-                            deleteModal.classList.add('hidden');
-                            displayMessage('Solicitudes eliminadas.', 'success');
-                        } catch(e) { displayMessage('Error: '+e.message, 'error'); deleteModal.classList.add('hidden'); }
-                    };
-                    cancelDeleteBtn.onclick = () => deleteModal.classList.add('hidden');
-                });
-            }
-
-            function updateSummaryTotals(requests) {
-                const today = new Date(); today.setHours(0,0,0,0);
-                const startOfWeek = new Date(today); startOfWeek.setDate(today.getDate() - today.getDay() + 1); startOfWeek.setHours(0,0,0,0);
-                const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-                let daily = 0, weekly = 0, monthly = 0;
-                requests.forEach(r => {
-                    if (r.status === 'pendiente') return;
-                    const date = new Date(r.deliveryDate + 'T12:00:00');
-                    if (isNaN(date.getTime())) return;
-                    const cost = parseFloat(r.totalCost) || 0;
-                    if (date >= today && date < new Date(today.getTime() + 86400000)) daily += cost;
-                    if (date >= startOfWeek) weekly += cost;
-                    if (date >= startOfMonth) monthly += cost;
-                });
-                if (dailyTotalEl) dailyTotalEl.textContent = formatCost(daily);
-                if (weeklyTotalEl) weeklyTotalEl.textContent = formatCost(weekly);
-                if (monthlyTotalEl) monthlyTotalEl.textContent = formatCost(monthly);
-            }
-
-            exportCsvBtn.addEventListener('click', () => {
-                let toExp = getFilteredRequestsForDisplay();
-                if (isPresidencia && activeFilters.length === 0) {
-                    toExp = toExp.filter(r => r.msoDepartment === 'Presidencia');
-                }
-                if (!toExp.length) { displayMessage('No hay datos para exportar', 'error'); return; }
-
-                const registrosAuditados = toExp.map(r => {
-                    const calc = calcularTotalesRegistro(r);
-                    return {
-                        ...r,
-                        externalStaffNorm: calc.externalStaffNormalizado,
-                        extTotal: calc.externalStaffTotal,
-                        interTotal: calc.interStaffTotal,
-                        totalQuantityCalc: calc.totalQuantity,
-                        unitCostCalc: calc.unitCost,
-                        deliveryCostCalc: calc.deliveryCost,
-                        totalCostCalc: calc.totalCost,
-                        discrepaQty: calc.totalQuantity !== r.totalQuantity,
-                        discrepaCost: Math.abs(calc.totalCost - (parseFloat(r.totalCost) || 0)) > 0.01
-                    };
-                });
-
-                const conProblemas = registrosAuditados.filter(r => r.discrepaQty || r.discrepaCost);
-                if (conProblemas.length > 0) {
-                    console.warn('⚠️ Registros con discrepancias detectadas:', conProblemas);
-                }
-
-                const headers = ['Fecha Entrega','Departamento','Depto MSO','Tipo Comida','Evento','Personal Externo','Total Externo','Personal Inter','Total Inter','Total Comidas','Costo Unitario','Costo Delivery','Costo Total','Proveedor','Lugar Entrega','Motivo','Estado','Aprobado Por','Ciudad'];
-                let csv = headers.join(',') + '\n';
-                toExp.forEach(r => {
-                    const extStr = r.externalStaff ? Object.keys(r.externalStaff).map(k => {
-                        let kNorm = k;
-                        if (k === 'ExternalOthers') kNorm = 'Otros';
-                        if (k === 'OtrosGuar') kNorm = 'Otros';
-                        return `${kNorm}:${r.externalStaff[k]}`;
-                    }).join(' | ') : '';
-                    const interStr = r.interStaff ? r.interStaff.join(' | ') : '';
-                    const row = [
-                        r.deliveryDate || '',
-                        r.department || '',
-                        r.msoDepartment || '',
-                        r.mealType || '',
-                        r.event || '',
-                        extStr,
-                        r.externalStaffTotal || 0,
-                        interStr,
-                        r.interStaffTotal || 0,
-                        r.totalQuantity || 0,
-                        parseFloat(r.unitCost || 0).toFixed(2),
-                        parseFloat(r.deliveryCost || 0).toFixed(2),
-                        parseFloat(r.totalCost || 0).toFixed(2),
-                        r.providerName || '',
-                        r.deliveryPlace || '',
-                        (r.reason || '').replace(/"/g, '""'),
-                        r.status || '',
-                        r.approvedBy || '',
-                        r.city || ''
-                    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
-                    csv += row + '\n';
-                });
-                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-                const link = document.createElement('a');
-                link.href = URL.createObjectURL(blob);
-                link.download = `solicitudes_comidas_${new Date().toISOString().slice(0,10)}.csv`;
-                link.click();
-                displayMessage(`Exportados ${toExp.length} registros a CSV.`, 'success');
-            });
-
-            async function loadInitialData() {
-                foodRequests = await loadRequests();
-                renderTable(getFilteredRequestsForDisplay());
-                updateSummaryTotals(getFilteredRequestsForDisplay());
-            }
-
-            initializeForm();
-            await loadInitialData();
+    // Generar Reporte
+    document.getElementById('generateReportBtn').addEventListener('click', () => {
+        const isBiweekly = document.getElementById('periodBiweekly').checked;
+        let start = null, end = null;
+        if (isBiweekly) {
+            start = document.getElementById('biweekStartDate').value; end = document.getElementById('biweekEndDate').value;
+            if (!start || !end) { alert('Por favor, seleccione el rango de fechas (inicio y fin) para el reporte quincenal.'); return; }
+        } else {
+            const month = document.getElementById('reportMonth').value;
+            if (!month) { alert('Por favor, seleccione el mes y año para el reporte.'); return; }
+            const [y, m] = month.split('-'); const lastDay = new Date(y, m, 0).getDate();
+            start = `${month}-01`; end = `${month}-${String(lastDay).padStart(2, '0')}`;
         }
-    </script>
+        const reportData = foodRequests.filter(r => { if (!r.deliveryDate) return false; return r.deliveryDate >= start && r.deliveryDate <= end; });
+        const deptMap = {}, providerMap = {}, unitMap = {}, unitProvMap = {};
+        reportData.forEach(r => {
+            const qty = parseInt(r.totalQuantity) || 0; const amount = parseFloat(r.totalCost) || 0;
+            let unitName = r.city === 'guar' ? 'UNIDAD GUARENAS' : 'UNIDAD CCS'; if (r.department === 'MSO' || r.msoDepartment) unitName = 'UNIDAD MSO';
+            const provName = r.providerName || 'Sin Proveedor'; const deptName = r.department === 'MSO' && r.msoDepartment ? `MSO - ${r.msoDepartment}` : (r.department || 'Sin Depto');
+            if (!deptMap[deptName]) deptMap[deptName] = { qty: 0, amount: 0 }; deptMap[deptName].qty += qty; deptMap[deptName].amount += amount;
+            if (!providerMap[provName]) providerMap[provName] = { qty: 0, amount: 0 }; providerMap[provName].qty += qty; providerMap[provName].amount += amount;
+            if (!unitMap[unitName]) unitMap[unitName] = { qty: 0, amount: 0 }; unitMap[unitName].qty += qty; unitMap[unitName].amount += amount;
+            const upKey = `${unitName}|${provName}`; if (!unitProvMap[upKey]) unitProvMap[upKey] = { unit: unitName, prov: provName, qty: 0, amount: 0 }; unitProvMap[upKey].qty += qty; unitProvMap[upKey].amount += amount;
+        });
+        const deptBody = document.getElementById('departmentReportBody'); deptBody.innerHTML = ''; let deptQtyTotal = 0, deptAmountTotal = 0;
+        Object.keys(deptMap).sort().forEach(k => { deptQtyTotal += deptMap[k].qty; deptAmountTotal += deptMap[k].amount; deptBody.innerHTML += `<tr><td class="px-3 md:px-6 py-2 border border-gray-300">${escapeHtml(k)}</td><td class="px-3 md:px-6 py-2 border border-gray-300 text-center">${deptMap[k].qty}</td><td class="px-3 md:px-6 py-2 border border-gray-300 text-right">$${deptMap[k].amount.toFixed(2)}</td></tr>`; });
+        document.getElementById('totalDepartmentMeals').textContent = deptQtyTotal; document.getElementById('totalDepartmentAmount').textContent = `$${deptAmountTotal.toFixed(2)}`;
+        const provBody = document.getElementById('providerReportBody'); provBody.innerHTML = ''; let provQtyTotal = 0, provAmountTotal = 0;
+        Object.keys(providerMap).sort().forEach(k => { provQtyTotal += providerMap[k].qty; provAmountTotal += providerMap[k].amount; provBody.innerHTML += `<tr><td class="px-3 md:px-6 py-2 border border-gray-300">${escapeHtml(k)}</td><td class="px-3 md:px-6 py-2 border border-gray-300 text-center">${providerMap[k].qty}</td><td class="px-3 md:px-6 py-2 border border-gray-300 text-right">$${providerMap[k].amount.toFixed(2)}</td></tr>`; });
+        document.getElementById('totalProviderMeals').textContent = provQtyTotal; document.getElementById('totalProviderAmount').textContent = `$${provAmountTotal.toFixed(2)}`;
+        const ccsData = unitMap['UNIDAD CCS'] || { qty: 0, amount: 0 }; const msoData = unitMap['UNIDAD MSO'] || { qty: 0, amount: 0 }; const guarData = unitMap['UNIDAD GUARENAS'] || { qty: 0, amount: 0 };
+        document.getElementById('ccsTotalMeals').textContent = ccsData.qty; document.getElementById('ccsTotalAmount').textContent = `$${ccsData.amount.toFixed(2)}`;
+        document.getElementById('msoTotalMeals').textContent = msoData.qty; document.getElementById('msoTotalAmount').textContent = `$${msoData.amount.toFixed(2)}`;
+        document.getElementById('grandTotalAmount').textContent = `$${(ccsData.amount + msoData.amount + guarData.amount).toFixed(2)}`;
+        const unitProvBody = document.getElementById('unitProviderReportBody'); unitProvBody.innerHTML = ''; let upQtyTotal = 0, upAmountTotal = 0;
+        Object.values(unitProvMap).sort((a,b) => a.unit.localeCompare(b.unit) || a.prov.localeCompare(b.prov)).forEach(item => { upQtyTotal += item.qty; upAmountTotal += item.amount; unitProvBody.innerHTML += `<tr><td class="px-3 md:px-6 py-2 border border-gray-300">${escapeHtml(item.unit)}</td><td class="px-3 md:px-6 py-2 border border-gray-300">${escapeHtml(item.prov)}</td><td class="px-3 md:px-6 py-2 border border-gray-300 text-center">${item.qty}</td><td class="px-3 md:px-6 py-2 border border-gray-300 text-right">$${item.amount.toFixed(2)}</td></tr>`; });
+        document.getElementById('totalUnitProviderMeals').textContent = upQtyTotal; document.getElementById('totalUnitProviderAmount').textContent = `$${upAmountTotal.toFixed(2)}`;
+        document.getElementById('exportReportBtn').classList.remove('hidden'); document.getElementById('exportPdfBtn').classList.remove('hidden'); displayMessage(`Reporte generado con ${reportData.length} solicitudes.`, 'success');
+    });
+
+    // Exportar Reporte a Excel (CSV)
+    document.getElementById('exportReportBtn').addEventListener('click', () => {
+        const data = getFilteredRequestsForDisplay();
+        const headers = ['Fecha', 'Departamento', 'Sub-Depto MSO', 'Tipo', 'Evento', 'Personal Externo', 'Personal Inter', 'Total Comidas', 'Costo Unitario', 'Delivery', 'Costo Total', 'Proveedor', 'Lugar Entrega', 'Motivo', 'Estado', 'Aprobado por', 'Ciudad'];
+        const escapeCSV = (val) => { if (val === null || val === undefined) return ''; let s = String(val); if (/[;"\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"'; return s; };
+        const rows = data.map(r => { const ext = r.externalStaff ? Object.keys(r.externalStaff).map(k => { let n = (k === 'ExternalOthers' || k === 'OtrosGuar') ? 'Otros' : k; return `${n} (${r.externalStaff[k]})`; }).join(', ') : ''; const inter = (r.interStaff || []).join(', '); return [ r.deliveryDate || '', r.department || '', r.msoDepartment || '', r.mealType || '', r.event || '', ext, inter, r.totalQuantity || 0, parseFloat(r.unitCost || 0).toFixed(2), parseFloat(r.deliveryCost || 0).toFixed(2), parseFloat(r.totalCost || 0).toFixed(2), r.providerName || '', r.deliveryPlace || '', r.reason || '', r.status || '', r.approvedBy || '', r.city === 'guar' ? 'Guarenas' : (r.city === 'mso' ? 'MSO' : 'CCS') ].map(escapeCSV).join(';'); });
+        const csv = [headers.join(';'), ...rows].join('\r\n'); const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `reporte_gastos_${new Date().toISOString().slice(0,10)}.csv`; link.click(); displayMessage(`Reporte exportado a Excel (CSV).`, 'success');
+    });
+
+    // Exportar Reporte a PDF (Nativo en jsPDF con autoTable, 1 hoja perfecta)
+    document.getElementById('exportPdfBtn').addEventListener('click', () => {
+        displayMessage('Generando PDF, por favor espere...', 'success');
+        
+        try {
+            const pdf = new jsPDF('p', 'mm', 'a4'); 
+            const pageWidth = pdf.internal.pageSize.getWidth(); 
+            const margin = 10; 
+            let y = 15; 
+
+            // Título principal
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(14);
+            pdf.text('Reporte de Gastos - Comidas', margin, y);
+            y += 8;
+
+            // TABLA 1: POR UNIDAD DE OPERACIONES
+            pdf.setFontSize(10);
+            pdf.text('SOLICITUD DE COMIDAS POR UNIDAD DE OPERACIONES', margin, y);
+            y += 4;
+
+            const tableDept = document.querySelector('#departmentReportBody').closest('table');
+            const rowsDept = Array.from(tableDept.querySelectorAll('tbody tr')).map(tr => {
+                const tds = tr.querySelectorAll('td');
+                return [tds[0].innerText, tds[1].innerText, tds[2].innerText];
+            });
+            const tfootDept = tableDept.querySelector('tfoot tr');
+            rowsDept.push([
+                tfootDept.querySelectorAll('td')[0].innerText, 
+                tfootDept.querySelectorAll('td')[1].innerText, 
+                tfootDept.querySelectorAll('td')[2].innerText
+            ]);
+
+            pdf.autoTable({
+                startY: y,
+                head: [['UNIDAD DE OPERACION', 'CANTIDAD', 'IMPORTE']],
+                body: rowsDept,
+                theme: 'grid',
+                headStyles: { fillColor: [0, 91, 170], textColor: 255, fontSize: 9 },
+                bodyStyles: { fontSize: 8, textColor: 50 },
+                columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 30, halign: 'center' }, 2: { cellWidth: 30, halign: 'right' } },
+                margin: { left: margin, right: margin },
+                didDrawPage: function(data) { y = data.cursor.y; }
+            });
+            y += 8;
+
+            // TABLA 2: POR PROVEEDOR
+            pdf.setFontSize(10);
+            pdf.text('SOLICITUD DE COMIDAS POR PROVEEDOR', margin, y);
+            y += 4;
+
+            const tableProv = document.querySelector('#providerReportBody').closest('table');
+            const rowsProv = Array.from(tableProv.querySelectorAll('tbody tr')).map(tr => {
+                const tds = tr.querySelectorAll('td');
+                return [tds[0].innerText, tds[1].innerText, tds[2].innerText];
+            });
+            const tfootProv = tableProv.querySelector('tfoot tr');
+            rowsProv.push([
+                tfootProv.querySelectorAll('td')[0].innerText, 
+                tfootProv.querySelectorAll('td')[1].innerText, 
+                tfootProv.querySelectorAll('td')[2].innerText
+            ]);
+
+            pdf.autoTable({
+                startY: y,
+                head: [['PROVEEDOR', 'CANTIDAD', 'IMPORTE']],
+                body: rowsProv,
+                theme: 'grid',
+                headStyles: { fillColor: [0, 91, 170], textColor: 255, fontSize: 9 },
+                bodyStyles: { fontSize: 8, textColor: 50 },
+                columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 30, halign: 'center' }, 2: { cellWidth: 30, halign: 'right' } },
+                margin: { left: margin, right: margin },
+                didDrawPage: function(data) { y = data.cursor.y; }
+            });
+            y += 8;
+
+            // TABLA 3: RESUMEN POR UNIDAD
+            pdf.setFontSize(10);
+            pdf.text('RESUMEN POR TIPO DE UNIDAD', margin, y);
+            y += 4;
+
+            const ccsQty = document.getElementById('ccsTotalMeals').innerText;
+            const ccsAmount = document.getElementById('ccsTotalAmount').innerText;
+            const msoQty = document.getElementById('msoTotalMeals').innerText;
+            const msoAmount = document.getElementById('msoTotalAmount').innerText;
+            const grandTotal = document.getElementById('grandTotalAmount').innerText;
+
+            pdf.autoTable({
+                startY: y,
+                head: [['UNIDAD', 'TOTAL COMIDAS', 'IMPORTE TOTAL']],
+                body: [
+                    ['UNIDAD CCS', ccsQty, ccsAmount],
+                    ['UNIDAD MSO', msoQty, msoAmount],
+                    [{ content: 'TOTAL:', colSpan: 2, styles: { fontStyle: 'bold' } }, { content: grandTotal, styles: { fontStyle: 'bold', textColor: [0, 91, 170] } }]
+                ],
+                theme: 'grid',
+                headStyles: { fillColor: [92, 225, 230], textColor: [0, 91, 170], fontSize: 9 },
+                bodyStyles: { fontSize: 9, textColor: 50 },
+                columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 40, halign: 'center' }, 2: { cellWidth: 40, halign: 'right' } },
+                margin: { left: margin, right: margin }
+            });
+
+            // Guardar el PDF
+            pdf.save(`reporte_gastos_${new Date().toISOString().slice(0,10)}.pdf`); 
+            displayMessage('PDF generado exitosamente en una sola hoja.', 'success');
+            
+        } catch (error) { 
+            console.error(error); 
+            displayMessage('Error al generar el PDF.', 'error'); 
+        }
+    });
+
+    async function loadInitialData() { foodRequests = await loadRequests(); renderTable(getFilteredRequestsForDisplay()); updateSummaryTotals(getFilteredRequestsForDisplay()); }
+    initializeForm(); await loadInitialData();
+}
+</script>
 </body>
 </html>
