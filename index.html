@@ -432,116 +432,41 @@ async function initializeAppContent() {
         const csv = [headers.join(';'), ...rows].join('\r\n'); const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `reporte_gastos_${new Date().toISOString().slice(0,10)}.csv`; link.click(); displayMessage(`Reporte exportado a Excel (CSV).`, 'success');
     });
 
-    // Exportar Reporte a PDF (Nativo en jsPDF con autoTable, 1 hoja perfecta)
+    // Exportar Reporte a PDF (Nativo con autoTable, 1 hoja A4 perfecta)
     document.getElementById('exportPdfBtn').addEventListener('click', () => {
         displayMessage('Generando PDF, por favor espere...', 'success');
-        
         try {
             const pdf = new jsPDF('p', 'mm', 'a4'); 
-            const pageWidth = pdf.internal.pageSize.getWidth(); 
             const margin = 10; 
             let y = 15; 
+            pdf.setFont('helvetica', 'bold'); pdf.setFontSize(14); pdf.text('Reporte de Gastos - Comidas', margin, y); y += 8;
 
-            // Título principal
-            pdf.setFont('helvetica', 'bold');
-            pdf.setFontSize(14);
-            pdf.text('Reporte de Gastos - Comidas', margin, y);
-            y += 8;
+            pdf.setFontSize(10); pdf.text('SOLICITUD DE COMIDAS POR UNIDAD DE OPERACIONES', margin, y); y += 4;
+            const rowsDept = Array.from(document.querySelectorAll('#departmentReportBody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText));
+            const tfootDept = document.querySelector('#departmentReportBody').closest('table').querySelector('tfoot tr');
+            if(tfootDept) rowsDept.push(Array.from(tfootDept.querySelectorAll('td')).map(td => td.innerText));
+            
+            pdf.autoTable({ startY: y, head: [['UNIDAD DE OPERACION', 'CANTIDAD', 'IMPORTE']], body: rowsDept, theme: 'grid', headStyles: { fillColor: [0, 91, 170], textColor: 255, fontSize: 9 }, bodyStyles: { fontSize: 8 }, columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 30, halign: 'center' }, 2: { cellWidth: 30, halign: 'right' } }, margin: { left: margin, right: margin } });
+            y = pdf.lastAutoTable.finalY + 8;
 
-            // TABLA 1: POR UNIDAD DE OPERACIONES
-            pdf.setFontSize(10);
-            pdf.text('SOLICITUD DE COMIDAS POR UNIDAD DE OPERACIONES', margin, y);
-            y += 4;
+            pdf.setFontSize(10); pdf.text('SOLICITUD DE COMIDAS POR PROVEEDOR', margin, y); y += 4;
+            const rowsProv = Array.from(document.querySelectorAll('#providerReportBody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText));
+            const tfootProv = document.querySelector('#providerReportBody').closest('table').querySelector('tfoot tr');
+            if(tfootProv) rowsProv.push(Array.from(tfootProv.querySelectorAll('td')).map(td => td.innerText));
+            
+            pdf.autoTable({ startY: y, head: [['PROVEEDOR', 'CANTIDAD', 'IMPORTE']], body: rowsProv, theme: 'grid', headStyles: { fillColor: [0, 91, 170], textColor: 255, fontSize: 9 }, bodyStyles: { fontSize: 8 }, columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 30, halign: 'center' }, 2: { cellWidth: 30, halign: 'right' } }, margin: { left: margin, right: margin } });
+            y = pdf.lastAutoTable.finalY + 8;
 
-            const tableDept = document.querySelector('#departmentReportBody').closest('table');
-            const rowsDept = Array.from(tableDept.querySelectorAll('tbody tr')).map(tr => {
-                const tds = tr.querySelectorAll('td');
-                return [tds[0].innerText, tds[1].innerText, tds[2].innerText];
-            });
-            const tfootDept = tableDept.querySelector('tfoot tr');
-            rowsDept.push([
-                tfootDept.querySelectorAll('td')[0].innerText, 
-                tfootDept.querySelectorAll('td')[1].innerText, 
-                tfootDept.querySelectorAll('td')[2].innerText
-            ]);
-
-            pdf.autoTable({
-                startY: y,
-                head: [['UNIDAD DE OPERACION', 'CANTIDAD', 'IMPORTE']],
-                body: rowsDept,
-                theme: 'grid',
-                headStyles: { fillColor: [0, 91, 170], textColor: 255, fontSize: 9 },
-                bodyStyles: { fontSize: 8, textColor: 50 },
-                columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 30, halign: 'center' }, 2: { cellWidth: 30, halign: 'right' } },
-                margin: { left: margin, right: margin },
-                didDrawPage: function(data) { y = data.cursor.y; }
-            });
-            y += 8;
-
-            // TABLA 2: POR PROVEEDOR
-            pdf.setFontSize(10);
-            pdf.text('SOLICITUD DE COMIDAS POR PROVEEDOR', margin, y);
-            y += 4;
-
-            const tableProv = document.querySelector('#providerReportBody').closest('table');
-            const rowsProv = Array.from(tableProv.querySelectorAll('tbody tr')).map(tr => {
-                const tds = tr.querySelectorAll('td');
-                return [tds[0].innerText, tds[1].innerText, tds[2].innerText];
-            });
-            const tfootProv = tableProv.querySelector('tfoot tr');
-            rowsProv.push([
-                tfootProv.querySelectorAll('td')[0].innerText, 
-                tfootProv.querySelectorAll('td')[1].innerText, 
-                tfootProv.querySelectorAll('td')[2].innerText
-            ]);
-
-            pdf.autoTable({
-                startY: y,
-                head: [['PROVEEDOR', 'CANTIDAD', 'IMPORTE']],
-                body: rowsProv,
-                theme: 'grid',
-                headStyles: { fillColor: [0, 91, 170], textColor: 255, fontSize: 9 },
-                bodyStyles: { fontSize: 8, textColor: 50 },
-                columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 30, halign: 'center' }, 2: { cellWidth: 30, halign: 'right' } },
-                margin: { left: margin, right: margin },
-                didDrawPage: function(data) { y = data.cursor.y; }
-            });
-            y += 8;
-
-            // TABLA 3: RESUMEN POR UNIDAD
-            pdf.setFontSize(10);
-            pdf.text('RESUMEN POR TIPO DE UNIDAD', margin, y);
-            y += 4;
-
-            const ccsQty = document.getElementById('ccsTotalMeals').innerText;
-            const ccsAmount = document.getElementById('ccsTotalAmount').innerText;
-            const msoQty = document.getElementById('msoTotalMeals').innerText;
-            const msoAmount = document.getElementById('msoTotalAmount').innerText;
+            pdf.setFontSize(10); pdf.text('RESUMEN POR TIPO DE UNIDAD', margin, y); y += 4;
+            const ccsQty = document.getElementById('ccsTotalMeals').innerText; const ccsAmount = document.getElementById('ccsTotalAmount').innerText;
+            const msoQty = document.getElementById('msoTotalMeals').innerText; const msoAmount = document.getElementById('msoTotalAmount').innerText;
             const grandTotal = document.getElementById('grandTotalAmount').innerText;
 
-            pdf.autoTable({
-                startY: y,
-                head: [['UNIDAD', 'TOTAL COMIDAS', 'IMPORTE TOTAL']],
-                body: [
-                    ['UNIDAD CCS', ccsQty, ccsAmount],
-                    ['UNIDAD MSO', msoQty, msoAmount],
-                    [{ content: 'TOTAL:', colSpan: 2, styles: { fontStyle: 'bold' } }, { content: grandTotal, styles: { fontStyle: 'bold', textColor: [0, 91, 170] } }]
-                ],
-                theme: 'grid',
-                headStyles: { fillColor: [92, 225, 230], textColor: [0, 91, 170], fontSize: 9 },
-                bodyStyles: { fontSize: 9, textColor: 50 },
-                columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 40, halign: 'center' }, 2: { cellWidth: 40, halign: 'right' } },
-                margin: { left: margin, right: margin }
-            });
+            pdf.autoTable({ startY: y, head: [['UNIDAD', 'TOTAL COMIDAS', 'IMPORTE TOTAL']], body: [['UNIDAD CCS', ccsQty, ccsAmount], ['UNIDAD MSO', msoQty, msoAmount], [{ content: 'TOTAL:', colSpan: 2, styles: { fontStyle: 'bold' } }, { content: grandTotal, styles: { fontStyle: 'bold', textColor: [0, 91, 170] } }]], theme: 'grid', headStyles: { fillColor: [92, 225, 230], textColor: [0, 91, 170], fontSize: 9 }, bodyStyles: { fontSize: 9 }, columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 40, halign: 'center' }, 2: { cellWidth: 40, halign: 'right' } }, margin: { left: margin, right: margin } });
 
-            // Guardar el PDF
             pdf.save(`reporte_gastos_${new Date().toISOString().slice(0,10)}.pdf`); 
             displayMessage('PDF generado exitosamente en una sola hoja.', 'success');
-            
-        } catch (error) { 
-            console.error(error); 
-            displayMessage('Error al generar el PDF.', 'error'); 
-        }
+        } catch (error) { console.error(error); displayMessage('Error al generar el PDF.', 'error'); }
     });
 
     async function loadInitialData() { foodRequests = await loadRequests(); renderTable(getFilteredRequestsForDisplay()); updateSummaryTotals(getFilteredRequestsForDisplay()); }
