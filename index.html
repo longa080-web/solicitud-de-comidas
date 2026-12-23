@@ -28,7 +28,7 @@ body{font-family:'Inter',sans-serif}.bg-inter-primary{background-color:#005BAA}.
 <section class="p-4 md:p-6 bg-white rounded-lg border border-inter-primary shadow-lg"><div class="flex justify-between items-center mb-3 md:mb-4 flex-wrap gap-2"><h2 class="text-xl md:text-2xl font-bold text-inter-primary">Historial de Solicitudes de Comida</h2><span id="historyCityBadge" class="city-badge city-badge-ccs text-sm">CCS</span></div><div class="mb-4 p-4 bg-blue-50 rounded-lg flex flex-col md:flex-row items-center gap-3 md:gap-4"><div class="w-full"><label for="filterInput" class="block text-sm font-medium text-gray-700 mb-2">Filtros de Búsqueda Avanzada</label><div class="flex flex-col sm:flex-row items-center gap-2 mb-2"><input type="text" id="filterInput" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm md:text-base" placeholder="Buscar por nombre, departamento, tipo..."><button id="addFilterBtn" class="bg-inter-primary hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md whitespace-nowrap w-full sm:w-auto mt-2 sm:mt-0">Añadir Filtro</button></div><div id="activeFilters" class="flex flex-wrap gap-2 mb-2"></div><div class="flex flex-col sm:flex-row flex-wrap gap-2"><button id="clearAllFiltersBtn" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg shadow-md whitespace-nowrap w-full sm:w-auto">Limpiar Todos los Filtros</button><button id="exportCsvBtn" class="bg-inter-accent-light hover:bg-cyan-600 text-white font-bold py-2 px-4 rounded-lg shadow-md whitespace-nowrap w-full sm:w-auto">Exportar a Excel (CSV)</button><button id="deleteSelectedBtn" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-4 rounded-lg shadow-md whitespace-nowrap w-full sm:w-auto">Eliminar Seleccionados</button></div></div></div><div id="tableView" class="overflow-x-auto rounded-lg shadow-md hidden md:block"><table id="foodTable" class="min-w-full divide-y divide-gray-200"><thead class="bg-blue-50"><tr><th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase admin-and-user"><input type="checkbox" id="selectAllCheckboxes" class="form-checkbox h-4 w-4 text-inter-primary rounded"></th><th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase">Fecha</th><th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase">Depto</th><th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase">Tipo</th><th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase admin-and-user">Ext.</th><th class="px-4 py-3 text-left text-xs font-medium text-inter-primary uppercase admin-and-user">Inter</th><th class="px-4 py-3 text-right text-xs font-medium text-inter-primary uppercase">Total</th><th class="px-4 py-3 text-right text-xs font-medium text-inter-primary uppercase">Costo</th><th class="px-4 py-3 text-center text-xs font-medium text-inter-primary uppercase">Estado</th><th class="px-4 py-3 text-center text-xs font-medium text-inter-primary uppercase">Acciones</th><th class="px-4 py-3 text-center text-xs font-medium text-inter-primary uppercase">Aprobado por</th><th class="px-4 py-3 text-center text-xs font-medium text-inter-primary uppercase">Ciudad</th></tr></thead><tbody id="foodTableBody" class="bg-white divide-y divide-gray-200"></tbody></table></div><p id="noRequestsMessage" class="text-center text-gray-500 mt-4 hidden">No hay solicitudes de comida registradas aún.</p></section>
 </div>
 <div id="financial-reports-tab" class="tab-content admin-only">
-<section class="mb-6 md:mb-8 p-4 md:p-6 bg-white rounded-lg border border-inter-primary shadow-lg"><h2 class="text-xl md:text-2xl font-bold text-inter-primary mb-3 md:mb-4">Reporte de Gastos</h2><div class="mb-4 md:mb-6"><label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Periodo</label><div class="flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4 mb-4"><div class="flex items-center space-x-4"><label class="inline-flex items-center"><input type="radio" name="periodType" value="monthly" checked class="form-radio text-inter-primary" id="periodMonthly"><span class="ml-2">Mensual</span></label><label class="inline-flex items-center"><input type="radio" name="periodType" value="biweekly" class="form-radio text-inter-primary" id="periodBiweekly"><span class="ml-2">Quincenal</span></label></div></div><div id="monthlyFilter" class="filter-section"><label for="reportMonth" class="block text-sm font-medium text-gray-700 mb-2">Seleccionar Mes y Año</label><input type="month" id="reportMonth" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm w-full sm:w-auto" value=""></div><div id="biweeklyFilter" class="filter-section hidden"><label class="block text-sm font-medium text-gray-700 mb-2">Seleccionar Periodo Quincenal</label><div class="flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4"><input type="date" id="biweekStartDate" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm w-full sm:w-auto" value=""><span>a</span><input type="date" id="biweekEndDate" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm w-full sm:w-auto" value=""></div></div><div class="mt-4 flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4"><button id="generateReportBtn" class="bg-inter-primary hover:bg-blue-700 text-white font-bold py-2 px-4 md:px-6 rounded-lg shadow-md">Generar Reporte</button><button id="exportReportBtn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 md:px-6 rounded-lg shadow-md hidden">Exportar a Excel</button><button id="exportPdfBtn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 md:px-6 rounded-lg shadow-md hidden">Exportar a PDF</button></div></div><div id="pdfContent" class="hidden"></div><div id="reportContent" class="space-y-6 md:space-y-8"><div class="bg-gray-50 p-3 md:p-4 rounded-lg"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">SOLICITUD DE COMIDAS POR UNIDAD DE OPERACIONES</h3><div class="responsive-table-container"><table class="min-w-full divide-y divide-gray-200 border border-gray-300 text-sm"><thead class="bg-blue-50"><tr><th class="px-3 md:px-6 py-2 border border-gray-300">UNIDAD DE OPERACION</th><th class="px-3 md:px-6 py-2 border border-gray-300">CANTIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">IMPORTE</th></tr></thead><tbody id="departmentReportBody"></tbody><tfoot class="bg-gray-100"><tr><td class="px-3 md:px-6 py-2 border border-gray-300 font-bold">TOTAL</td><td id="totalDepartmentMeals" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">0</td><td id="totalDepartmentAmount" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">$0.00</td></tr></tfoot></table></div></div><div class="bg-gray-50 p-3 md:p-4 rounded-lg"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">SOLICITUD DE COMIDAS POR PROVEEDOR</h3><div class="responsive-table-container"><table class="min-w-full divide-y divide-gray-200 border border-gray-300 text-sm"><thead class="bg-blue-50"><tr><th class="px-3 md:px-6 py-2 border border-gray-300">PROVEEDOR</th><th class="px-3 md:px-6 py-2 border border-gray-300">CANTIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">IMPORTE</th></tr></thead><tbody id="providerReportBody"></tbody><tfoot class="bg-gray-100"><tr><td class="px-3 md:px-6 py-2 border border-gray-300 font-bold">TOTAL</td><td id="totalProviderMeals" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">0</td><td id="totalProviderAmount" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">$0.00</td></tr></tfoot></table></div></div><div class="bg-gray-50 p-3 md:p-4 rounded-lg"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">RESUMEN POR TIPO DE UNIDAD</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4" id="summaryByUnitContainer"><div class="bg-white p-3 rounded-lg border border-gray-300"><h4 class="font-semibold" id="unitCcsTitle">UNIDAD CCS</h4><div class="flex justify-between"><span>Total Comidas:</span><span id="ccsTotalMeals" class="font-bold text-inter-primary">0</span></div><div class="flex justify-between"><span>Importe Total:</span><span id="ccsTotalAmount" class="font-bold text-inter-primary">$0.00</span></div></div><div class="bg-white p-3 rounded-lg border border-gray-300"><h4 class="font-semibold" id="unitMsoTitle">UNIDAD MSO</h4><div class="flex justify-between"><span>Total Comidas:</span><span id="msoTotalMeals" class="font-bold text-inter-primary">0</span></div><div class="flex justify-between"><span>Importe Total:</span><span id="msoTotalAmount" class="font-bold text-inter-primary">$0.00</span></div></div></div><div class="mt-3 pt-3 border-t"><div class="flex justify-between"><span class="font-bold">Total:</span><span id="grandTotalAmount" class="text-xl font-extrabold text-inter-primary">$0.00</span></div></div></div><div class="bg-gray-50 p-3 md:p-4 rounded-lg mt-4"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">SERVICIOS POR UNIDAD Y PROVEEDOR</h3><div class="responsive-table-container"><table class="min-w-full divide-y divide-gray-200 border border-gray-300 text-sm"><thead class="bg-blue-50"><tr><th class="px-3 md:px-6 py-2 border border-gray-300">UNIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">PROVEEDOR</th><th class="px-3 md:px-6 py-2 border border-gray-300">CANTIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">IMPORTE</th></tr></thead><tbody id="unitProviderReportBody"></tbody><tfoot class="bg-gray-100"><tr><td colspan="2" class="px-3 md:px-6 py-2 border border-gray-300 font-bold">TOTAL GENERAL</td><td id="totalUnitProviderMeals" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">0</td><td id="totalUnitProviderAmount" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">$0.00</td></tr></tfoot></table></div></div></div></section>
+<section class="mb-6 md:mb-8 p-4 md:p-6 bg-white rounded-lg border border-inter-primary shadow-lg"><h2 class="text-xl md:text-2xl font-bold text-inter-primary mb-3 md:mb-4">Reporte de Gastos</h2><div class="mb-4 md:mb-6"><label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Periodo</label><div class="flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4 mb-4"><div class="flex items-center space-x-4"><label class="inline-flex items-center"><input type="radio" name="periodType" value="monthly" checked class="form-radio text-inter-primary" id="periodMonthly"><span class="ml-2">Mensual</span></label><label class="inline-flex items-center"><input type="radio" name="periodType" value="biweekly" class="form-radio text-inter-primary" id="periodBiweekly"><span class="ml-2">Quincenal</span></label></div></div><div id="monthlyFilter" class="filter-section"><label class="block text-sm font-medium text-gray-700 mb-2">Seleccionar Mes y Año</label><div class="flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4"><select id="reportMonthSelect" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm w-full sm:w-auto"><option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option><option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option><option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select><select id="reportYearSelect" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm w-full sm:w-auto"></select></div></div><div id="biweeklyFilter" class="filter-section hidden"><label class="block text-sm font-medium text-gray-700 mb-2">Seleccionar Periodo Quincenal</label><div class="flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4"><input type="date" id="biweekStartDate" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm w-full sm:w-auto" value=""><span>a</span><input type="date" id="biweekEndDate" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm w-full sm:w-auto" value=""></div></div><div class="mt-4 flex flex-col sm:flex-row flex-wrap items-center gap-3 md:gap-4"><button id="generateReportBtn" class="bg-inter-primary hover:bg-blue-700 text-white font-bold py-2 px-4 md:px-6 rounded-lg shadow-md">Generar Reporte</button><button id="exportReportBtn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 md:px-6 rounded-lg shadow-md hidden">Exportar a Excel</button><button id="exportPdfBtn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 md:px-6 rounded-lg shadow-md hidden">Exportar a PDF</button></div></div><div id="pdfContent" class="hidden"></div><div id="reportContent" class="space-y-6 md:space-y-8"><div class="bg-gray-50 p-3 md:p-4 rounded-lg"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">SOLICITUD DE COMIDAS POR UNIDAD DE OPERACIONES</h3><div class="responsive-table-container"><table class="min-w-full divide-y divide-gray-200 border border-gray-300 text-sm"><thead class="bg-blue-50"><tr><th class="px-3 md:px-6 py-2 border border-gray-300">UNIDAD DE OPERACION</th><th class="px-3 md:px-6 py-2 border border-gray-300">CANTIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">IMPORTE</th></tr></thead><tbody id="departmentReportBody"></tbody><tfoot class="bg-gray-100"><tr><td class="px-3 md:px-6 py-2 border border-gray-300 font-bold">TOTAL</td><td id="totalDepartmentMeals" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">0</td><td id="totalDepartmentAmount" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">$0.00</td></tr></tfoot></table></div></div><div class="bg-gray-50 p-3 md:p-4 rounded-lg"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">SOLICITUD DE COMIDAS POR PROVEEDOR</h3><div class="responsive-table-container"><table class="min-w-full divide-y divide-gray-200 border border-gray-300 text-sm"><thead class="bg-blue-50"><tr><th class="px-3 md:px-6 py-2 border border-gray-300">PROVEEDOR</th><th class="px-3 md:px-6 py-2 border border-gray-300">CANTIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">IMPORTE</th></tr></thead><tbody id="providerReportBody"></tbody><tfoot class="bg-gray-100"><tr><td class="px-3 md:px-6 py-2 border border-gray-300 font-bold">TOTAL</td><td id="totalProviderMeals" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">0</td><td id="totalProviderAmount" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">$0.00</td></tr></tfoot></table></div></div><div class="bg-gray-50 p-3 md:p-4 rounded-lg"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">RESUMEN POR TIPO DE UNIDAD</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4" id="summaryByUnitContainer"><div class="bg-white p-3 rounded-lg border border-gray-300"><h4 class="font-semibold" id="unitCcsTitle">UNIDAD CCS</h4><div class="flex justify-between"><span>Total Comidas:</span><span id="ccsTotalMeals" class="font-bold text-inter-primary">0</span></div><div class="flex justify-between"><span>Importe Total:</span><span id="ccsTotalAmount" class="font-bold text-inter-primary">$0.00</span></div></div><div class="bg-white p-3 rounded-lg border border-gray-300"><h4 class="font-semibold" id="unitMsoTitle">UNIDAD MSO</h4><div class="flex justify-between"><span>Total Comidas:</span><span id="msoTotalMeals" class="font-bold text-inter-primary">0</span></div><div class="flex justify-between"><span>Importe Total:</span><span id="msoTotalAmount" class="font-bold text-inter-primary">$0.00</span></div></div></div><div class="mt-3 pt-3 border-t"><div class="flex justify-between"><span class="font-bold">Total:</span><span id="grandTotalAmount" class="text-xl font-extrabold text-inter-primary">$0.00</span></div></div></div><div class="bg-gray-50 p-3 md:p-4 rounded-lg mt-4"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 md:mb-4">SERVICIOS POR UNIDAD Y PROVEEDOR</h3><div class="responsive-table-container"><table class="min-w-full divide-y divide-gray-200 border border-gray-300 text-sm"><thead class="bg-blue-50"><tr><th class="px-3 md:px-6 py-2 border border-gray-300">UNIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">PROVEEDOR</th><th class="px-3 md:px-6 py-2 border border-gray-300">CANTIDAD</th><th class="px-3 md:px-6 py-2 border border-gray-300">IMPORTE</th></tr></thead><tbody id="unitProviderReportBody"></tbody><tfoot class="bg-gray-100"><tr><td colspan="2" class="px-3 md:px-6 py-2 border border-gray-300 font-bold">TOTAL GENERAL</td><td id="totalUnitProviderMeals" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">0</td><td id="totalUnitProviderAmount" class="px-3 md:px-6 py-2 border border-gray-300 font-bold text-inter-primary">$0.00</td></tr></tfoot></table></div></div></div></section>
 <section class="mt-6 md:mt-8 p-4 md:p-6 bg-white rounded-lg border border-inter-accent-light shadow-lg"><h2 class="text-xl md:text-2xl font-bold text-inter-primary mb-3 md:mb-4">Análisis de Gastos</h2><div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Gastos Mensuales (Mes Actual)</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full h-48 md:h-64"><canvas id="monthlyProvidersChart"></canvas></div></div></div><div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Gastos Anuales por Proveedor</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full h-48 md:h-64"><canvas id="annualProvidersChart"></canvas></div></div></div><div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Comportamiento de Gastos Mensual por Departamento</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full h-64 md:h-96"><canvas id="departmentExpensesChart"></canvas></div></div></div><div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Cantidad de Solicitudes por Empleado de Inter</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full max-w-xl h-64 md:h-96 mx-auto"><canvas id="staffRequestsChart"></canvas></div></div></div><div class="mb-4 md:mb-6"><h3 class="text-lg md:text-xl font-bold text-inter-primary mb-3 text-center">Cantidad de Solicitudes por Departamento</h3><div class="p-3 bg-gray-50 rounded-lg"><div class="w-full max-w-xl h-48 md:h-64 mx-auto"><canvas id="departmentRequestsChart"></canvas></div></div></div></section>
 </div>
 </div>
@@ -199,7 +199,7 @@ function setupTabNavigation() {
     tabButtons.forEach(btn => btn.addEventListener('click', () => {
         tabButtons.forEach(b => b.classList.remove('active')); tabContents.forEach(c => c.classList.remove('active'));
         btn.classList.add('active'); const tabId = btn.getAttribute('data-tab'); const tabContent = document.getElementById(`${tabId}-tab`); if (tabContent) tabContent.classList.add('active');
-        if (tabId === 'financial-reports' && (currentProfile === 'admin_ccs' || currentProfile === 'admin_guar')) { setTimeout(() => { if (typeof updateCharts === 'function') updateCharts(); }, 100); }
+        if (tabId === 'financial-reports' && (currentProfile === 'admin_ccs' || currentProfile === 'admin_guar')) { setTimeout(() => { if (typeof updateCharts === 'function') updateCharts(); }, 250); }
     }));
 }
 </script>
@@ -253,6 +253,8 @@ async function initializeAppContent() {
     const interStaffMainContainer = document.getElementById('interStaffMainContainer');
 
     let foodRequests = [], selectedInterStaff = [], editingRequestId = null, activeFilters = [];
+    Object.defineProperty(window, '__foodRequests', { get: () => foodRequests });
+
     const isAdmin = currentProfile === 'admin_ccs' || currentProfile === 'admin_guar';
     const isAdminCcs = currentProfile === 'admin_ccs'; const isAdminGuar = currentProfile === 'admin_guar';
     const isUser = currentProfile === 'user_ccs' || currentProfile === 'user_guar';
@@ -271,6 +273,23 @@ async function initializeAppContent() {
     if (periodMonthlyRadio)  periodMonthlyRadio.addEventListener('change', togglePeriodFilters);
     if (periodBiweeklyRadio) periodBiweeklyRadio.addEventListener('change', togglePeriodFilters);
     togglePeriodFilters();
+
+    (function initReportMonthDefaults() {
+        const monthSel = document.getElementById('reportMonthSelect');
+        const yearSel  = document.getElementById('reportYearSelect');
+        if (!monthSel || !yearSel) return;
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        yearSel.innerHTML = '';
+        for (let y = currentYear; y >= currentYear - 4; y--) {
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.textContent = y;
+            yearSel.appendChild(opt);
+        }
+        yearSel.value = String(currentYear);
+        monthSel.value = String(now.getMonth() + 1).padStart(2, '0');
+    })();
 
     function getConfig() { return getCityConfig(currentCity); }
     function getStaffList() { if (isAdminCcs || isUserCcs) return CITY_CONFIG.ccs.staffList || []; if (isAdminGuar || isUserGuar) return CITY_CONFIG.guar.staffList || []; if (isPresidencia) return CITY_CONFIG.ccs.staffList || []; return getConfig().staffList || []; }
@@ -442,6 +461,9 @@ async function initializeAppContent() {
         loadCityData(); if (interStaffSelectedList) renderSelectedStaff();
     }
 
+    // Inicializar formulario y campos según perfil
+    updateUIForProfile();
+
     async function addRequestToFirestore(request) { const docRef = await firebaseFunctions.addDoc(firebaseFunctions.collection(db, 'foodRequests'), request); return { ...request, firestoreId: docRef.id }; }
     async function updateRequestInFirestore(requestId, updatedData) { const q = firebaseFunctions.query(firebaseFunctions.collection(db, 'foodRequests'), firebaseFunctions.where('id', '==', requestId)); const snap = await firebaseFunctions.getDocs(q); if (!snap.empty) await firebaseFunctions.updateDoc(firebaseFunctions.doc(db, 'foodRequests', snap.docs[0].id), updatedData); }
     async function deleteRequestsFromFirestore(requestIds) { const ref = firebaseFunctions.collection(db, 'foodRequests'); await Promise.all(requestIds.map(async id => { const q = firebaseFunctions.query(ref, firebaseFunctions.where('id', '==', id)); const snap = await firebaseFunctions.getDocs(q); if (!snap.empty) await firebaseFunctions.deleteDoc(firebaseFunctions.doc(db, 'foodRequests', snap.docs[0].id)); })); }
@@ -596,8 +618,10 @@ async function initializeAppContent() {
             start = document.getElementById('biweekStartDate').value; end = document.getElementById('biweekEndDate').value;
             if (!start || !end) { alert('Por favor, seleccione el rango de fechas (inicio y fin) para el reporte quincenal.'); return; }
         } else {
-            const month = document.getElementById('reportMonth').value;
-            if (!month) { alert('Por favor, seleccione el mes y año para el reporte.'); return; }
+            const monthSel = document.getElementById('reportMonthSelect').value;
+            const yearSel  = document.getElementById('reportYearSelect').value;
+            if (!monthSel || !yearSel) { alert('Por favor, seleccione el mes y año para el reporte.'); return; }
+            const month = `${yearSel}-${monthSel}`;
             const [y, m] = month.split('-'); const lastDay = new Date(y, m, 0).getDate();
             start = `${month}-01`; end = `${month}-${String(lastDay).padStart(2, '0')}`;
         }
@@ -640,20 +664,17 @@ async function initializeAppContent() {
     // Exportar Reporte a PDF (Nativo en jsPDF con autoTable, 1 hoja perfecta)
     document.getElementById('exportPdfBtn').addEventListener('click', () => {
         displayMessage('Generando PDF, por favor espere...', 'success');
-        
         try {
             const pdf = new jsPDF('p', 'mm', 'a4'); 
             const pageWidth = pdf.internal.pageSize.getWidth(); 
             const margin = 10; 
             let y = 15; 
 
-            // Título principal
             pdf.setFont('helvetica', 'bold');
             pdf.setFontSize(14);
             pdf.text('Reporte de Gastos - Comidas', margin, y);
             y += 8;
 
-            // TABLA 1: POR UNIDAD DE OPERACIONES
             pdf.setFontSize(10);
             pdf.text('SOLICITUD DE COMIDAS POR UNIDAD DE OPERACIONES', margin, y);
             y += 4;
@@ -683,7 +704,6 @@ async function initializeAppContent() {
             });
             y += 8;
 
-            // TABLA 2: POR PROVEEDOR
             pdf.setFontSize(10);
             pdf.text('SOLICITUD DE COMIDAS POR PROVEEDOR', margin, y);
             y += 4;
@@ -695,8 +715,8 @@ async function initializeAppContent() {
             });
             const tfootProv = tableProv.querySelector('tfoot tr');
             rowsProv.push([
-                tfootProv.querySelectorAll('td')[0].innerText, 
-                tfootProv.querySelectorAll('td')[1].innerText, 
+                tfootProv.querySelectorAll('td')[0].innerText,
+                tfootProv.querySelectorAll('td')[1].innerText,
                 tfootProv.querySelectorAll('td')[2].innerText
             ]);
 
@@ -713,45 +733,149 @@ async function initializeAppContent() {
             });
             y += 8;
 
-            // TABLA 3: RESUMEN POR UNIDAD
             pdf.setFontSize(10);
-            pdf.text('RESUMEN POR TIPO DE UNIDAD', margin, y);
+            pdf.text('SERVICIOS POR UNIDAD Y PROVEEDOR', margin, y);
             y += 4;
 
-            const ccsQty = document.getElementById('ccsTotalMeals').innerText;
-            const ccsAmount = document.getElementById('ccsTotalAmount').innerText;
-            const msoQty = document.getElementById('msoTotalMeals').innerText;
-            const msoAmount = document.getElementById('msoTotalAmount').innerText;
-            const grandTotal = document.getElementById('grandTotalAmount').innerText;
+            const tableUP = document.querySelector('#unitProviderReportBody').closest('table');
+            const rowsUP = Array.from(tableUP.querySelectorAll('tbody tr')).map(tr => {
+                const tds = tr.querySelectorAll('td');
+                return [tds[0].innerText, tds[1].innerText, tds[2].innerText, tds[3].innerText];
+            });
+            const tfootUP = tableUP.querySelector('tfoot tr');
+            rowsUP.push([
+                'TOTAL GENERAL',
+                '',
+                tfootUP.querySelectorAll('td')[1].innerText,
+                tfootUP.querySelectorAll('td')[2].innerText
+            ]);
 
             pdf.autoTable({
                 startY: y,
-                head: [['UNIDAD', 'TOTAL COMIDAS', 'IMPORTE TOTAL']],
-                body: [
-                    ['UNIDAD CCS', ccsQty, ccsAmount],
-                    ['UNIDAD MSO', msoQty, msoAmount],
-                    [{ content: 'TOTAL:', colSpan: 2, styles: { fontStyle: 'bold' } }, { content: grandTotal, styles: { fontStyle: 'bold', textColor: [0, 91, 170] } }]
-                ],
+                head: [['UNIDAD', 'PROVEEDOR', 'CANTIDAD', 'IMPORTE']],
+                body: rowsUP,
                 theme: 'grid',
-                headStyles: { fillColor: [92, 225, 230], textColor: [0, 91, 170], fontSize: 9 },
-                bodyStyles: { fontSize: 9, textColor: 50 },
-                columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 40, halign: 'center' }, 2: { cellWidth: 40, halign: 'right' } },
-                margin: { left: margin, right: margin }
+                headStyles: { fillColor: [0, 91, 170], textColor: 255, fontSize: 9 },
+                bodyStyles: { fontSize: 8, textColor: 50 },
+                columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 25, halign: 'center' }, 3: { cellWidth: 30, halign: 'right' } },
+                margin: { left: margin, right: margin },
+                didDrawPage: function(data) { y = data.cursor.y; }
             });
 
-            // Guardar el PDF
-            pdf.save(`reporte_gastos_${new Date().toISOString().slice(0,10)}.pdf`); 
-            displayMessage('PDF generado exitosamente en una sola hoja.', 'success');
-            
-        } catch (error) { 
-            console.error(error); 
-            displayMessage('Error al generar el PDF.', 'error'); 
+            pdf.save(`reporte_gastos_${new Date().toISOString().slice(0,10)}.pdf`);
+            displayMessage('PDF generado y descargado.', 'success');
+        } catch (e) {
+            console.error('Error generando PDF:', e);
+            displayMessage('Error al generar el PDF: ' + e.message, 'error');
         }
     });
 
-    async function loadInitialData() { foodRequests = await loadRequests(); renderTable(getFilteredRequestsForDisplay()); updateSummaryTotals(getFilteredRequestsForDisplay()); }
-    initializeForm(); await loadInitialData();
+    // ===== CARGAR DATOS DE FIRESTORE AL INICIAR =====
+    try {
+        foodRequests = await loadRequests();
+        renderTable(getFilteredRequestsForDisplay());
+        updateSummaryTotals(getFilteredRequestsForDisplay());
+        console.log('✅ Solicitudes cargadas al iniciar:', foodRequests.length);
+    } catch (e) {
+        console.error('❌ Error cargando solicitudes al iniciar:', e);
+    }
 }
+</script>
+
+<!-- ===== AGREGADO: Gráficos de Análisis de Gastos ===== -->
+<script>
+window.updateCharts = function () {
+    const requests = window.__foodRequests || [];
+    const COLORS = ['#005BAA','#E85D04','#5CE1E6','#10B981','#8B5CF6','#F59E0B','#EF4444','#6366F1','#0EA5E9','#84CC16'];
+
+    const renderChart = (id, config) => {
+        const c = document.getElementById(id);
+        if (!c) return;
+        if (c._chart) { c._chart.destroy(); c._chart = null; }
+        c._chart = new Chart(c, config);
+    };
+
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+
+    const monthlyByProvider = {};
+    requests.forEach(r => {
+        if (!r.deliveryDate) return;
+        const d = new Date(r.deliveryDate + 'T12:00:00');
+        if (d.getFullYear() !== currentYear || d.getMonth() !== currentMonth) return;
+        const prov = r.providerName || 'Sin Proveedor';
+        monthlyByProvider[prov] = (monthlyByProvider[prov] || 0) + (parseFloat(r.totalCost) || 0);
+    });
+    renderChart('monthlyProvidersChart', {
+        type: 'bar',
+        data: { labels: Object.keys(monthlyByProvider), datasets: [{ label: 'Gastos ($)', data: Object.values(monthlyByProvider), backgroundColor: '#005BAA' }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    const annualByProvider = {};
+    requests.forEach(r => {
+        if (!r.deliveryDate) return;
+        const d = new Date(r.deliveryDate + 'T12:00:00');
+        if (d.getFullYear() !== currentYear) return;
+        const prov = r.providerName || 'Sin Proveedor';
+        annualByProvider[prov] = (annualByProvider[prov] || 0) + (parseFloat(r.totalCost) || 0);
+    });
+    renderChart('annualProvidersChart', {
+        type: 'bar',
+        data: { labels: Object.keys(annualByProvider), datasets: [{ label: 'Gastos Anuales ($)', data: Object.values(annualByProvider), backgroundColor: '#5CE1E6' }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    const deptMonthly = {};
+    const monthSet = new Set();
+    requests.forEach(r => {
+        if (!r.deliveryDate) return;
+        const d = new Date(r.deliveryDate + 'T12:00:00');
+        if (d.getFullYear() !== currentYear) return;
+        const monthLabel = d.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+        monthSet.add(monthLabel);
+        const dept = r.department === 'MSO' && r.msoDepartment ? `MSO-${r.msoDepartment}` : (r.department || 'Sin Depto');
+        if (!deptMonthly[dept]) deptMonthly[dept] = {};
+        deptMonthly[dept][monthLabel] = (deptMonthly[dept][monthLabel] || 0) + (parseFloat(r.totalCost) || 0);
+    });
+    const allMonths = Array.from(monthSet);
+    const deptDatasets = Object.keys(deptMonthly).map((dept, i) => ({
+        label: dept,
+        data: allMonths.map(m => deptMonthly[dept][m] || 0),
+        borderColor: COLORS[i % COLORS.length],
+        backgroundColor: COLORS[i % COLORS.length] + '33',
+        tension: 0.3,
+        fill: false
+    }));
+    renderChart('departmentExpensesChart', {
+        type: 'line',
+        data: { labels: allMonths, datasets: deptDatasets },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    const staffCounts = {};
+    requests.forEach(r => (r.interStaff || []).forEach(name => {
+        staffCounts[name] = (staffCounts[name] || 0) + 1;
+    }));
+    const topStaff = Object.entries(staffCounts).sort((a, b) => b[1] - a[1]).slice(0, 15);
+    renderChart('staffRequestsChart', {
+        type: 'bar',
+        data: { labels: topStaff.map(s => s[0]), datasets: [{ label: 'Solicitudes', data: topStaff.map(s => s[1]), backgroundColor: '#005BAA' }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    const deptCounts = {};
+    requests.forEach(r => {
+        const dept = r.department === 'MSO' && r.msoDepartment ? `MSO-${r.msoDepartment}` : (r.department || 'Sin Depto');
+        deptCounts[dept] = (deptCounts[dept] || 0) + 1;
+    });
+    renderChart('departmentRequestsChart', {
+        type: 'pie',
+        data: { labels: Object.keys(deptCounts), datasets: [{ data: Object.values(deptCounts), backgroundColor: COLORS }] },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+};
 </script>
 </body>
 </html>
